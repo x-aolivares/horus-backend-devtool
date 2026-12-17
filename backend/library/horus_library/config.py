@@ -42,7 +42,10 @@ def posix_to_win(path: str) -> str:
     """Normalize a Git Bash style path (/c/x) to a real Windows path (C:\\x).
 
     Accepts both formats; non-posix values pass through unchanged.
+    En Linux/mac no se convierte (evita manglear rutas como /workspaces).
     """
+    if sys.platform != "win32":
+        return path
     m = re.match(r"^/([a-zA-Z])/(.*)$", path)
     if m:
         return f"{m.group(1).upper()}:{os.sep}{m.group(2).replace('/', os.sep)}".rstrip(os.sep)
@@ -69,8 +72,38 @@ def legacy_kafka_path() -> str:
     return str(default_horus_home() / "tools" / "kafka")
 
 
+def _kafka_core_dir(base: str) -> Path:
+    """Resuelve la carpeta de Kafka core soportando layout versionado y plano.
+
+    Layouts soportados:
+    - versionado (Odin): <base>/current/kafka-core
+    - plano:             <base>/kafka-core
+    - legacy:            <base>/kafka-core (misma forma, base distinto)
+    """
+    candidates = [
+        Path(base) / "current" / "kafka-core",
+        Path(base) / "kafka-core",
+    ]
+    for cand in candidates:
+        if (cand / "config" / "kraft" / "server.properties").exists() or (cand / "bin").exists():
+            return cand
+    # Default estable para instalaciones nuevas (layout versionado).
+    return candidates[0]
+
+
+def _kafka_ui_dir(base: str) -> Path:
+    candidates = [
+        Path(base) / "current" / "kafka-ui",
+        Path(base) / "kafka-ui",
+    ]
+    for cand in candidates:
+        if (cand / "main.jar").exists() or cand.exists():
+            return cand
+    return candidates[0]
+
+
 def _kafka_props(base: str) -> Path:
-    return Path(base) / "kafka-core" / "config" / "kraft" / "server.properties"
+    return _kafka_core_dir(base) / "config" / "kraft" / "server.properties"
 
 
 def default_kafka_path() -> str:
@@ -396,11 +429,11 @@ class Config:
 
     @property
     def kafka_core_path(self) -> str:
-        return str(Path(self.kafka_path) / "kafka-core")
+        return str(_kafka_core_dir(self.kafka_path))
 
     @property
     def kafka_ui_path(self) -> str:
-        return str(Path(self.kafka_path) / "kafka-ui")
+        return str(_kafka_ui_dir(self.kafka_path))
 
     @property
     def kafka_project_config_dir(self) -> str:

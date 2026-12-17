@@ -660,7 +660,10 @@ ensure_awscli() {
   # gestionado. Sin MSI, sin sudo, sin admin. El entrypoint 'aws' queda en el
   # Scripts/bin del Python y ya lo agregamos al PATH.
   info "Instalando AWS CLI (Python, nivel usuario) en el Python gestionado ..."
-  if "$PYTHON_CMD" -m pip install --upgrade "awscli>=1.45.0" >/dev/null 2>&1; then
+  local _pip_index="${ODIN_PIP_INDEX_URL-${PIP_INDEX_URL-https://pypi.org/simple}}"
+  local -a _pip_idx_args=()
+  [ -n "$_pip_index" ] && _pip_idx_args+=(--index-url "$_pip_index")
+  if "$PYTHON_CMD" -m pip install --upgrade "${_pip_idx_args[@]}" "awscli>=1.45.0" >/dev/null 2>&1; then
     hash -r 2>/dev/null || true
     if aws_cli_works; then
       success "AWS CLI listo (Python): $(aws --version 2>&1 | head -n 1)"
@@ -886,35 +889,35 @@ EOF
 # --- Dependencias del proyecto -----------------------------------------------
 install_backend_deps() {
   info "[backend] Instalando paquete (editable) con $PYTHON_CMD ..."
-  # sys.executable/pip del python que acabamos de garantizar.
-  "$PYTHON_CMD" -m pip install --upgrade pip >/dev/null 2>&1 || warn "No se pudo actualizar pip (continuando)."
+  # Política por defecto: PyPI público. Evita índices corporativos (JFrog) que
+  # pueden servir artefactos corruptos (ej. setuptools con hash 0 bytes).
+  local _pip_index="${ODIN_PIP_INDEX_URL-${PIP_INDEX_URL-https://pypi.org/simple}}"
+  export PIP_INDEX_URL="$_pip_index"
+  unset PIP_EXTRA_INDEX_URL PIP_NO_INDEX 2>/dev/null || true
 
-  # Permite forzar el índice (ej. corporativo/Artifactory) sin depender de
-  # la config global de pip. Si no se define, se usa la config existente.
   local pip_index_args=()
-  if [ -n "${PIP_INDEX_URL:-}" ]; then
-    pip_index_args+=(--index-url "$PIP_INDEX_URL")
-  fi
-  if [ -n "${PIP_EXTRA_INDEX_URL:-}" ]; then
-    pip_index_args+=(--extra-index-url "$PIP_EXTRA_INDEX_URL")
+  [ -n "$_pip_index" ] && pip_index_args+=(--index-url "$_pip_index")
+
+  "$PYTHON_CMD" -m pip install --upgrade pip "${pip_index_args[@]}" >/dev/null 2>&1 || warn "No se pudo actualizar pip (continuando)."
+  "$PYTHON_CMD" -m pip install "${pip_index_args[@]}" "setuptools>=68" wheel >/dev/null 2>&1 || true
+
+  # build isolation re-descarga setuptools; desactivado porque ya lo preinstalamos
+  # desde el índice controlado.
+  if "$PYTHON_CMD" -m pip install "${pip_index_args[@]}" -e "$REPO_DIR" --no-build-isolation; then
+    success "[backend] Dependencias Python instaladas."
+    return 0
   fi
 
-  # build isolation re-descarga setuptools y falla cuando el índice corporativo
-  # sirve un paquete corrupto (hash mismatch / 0 bytes). Si setuptools ya está
-  # disponible, instalamos sin aislamiento usando el entorno actual.
-  if "$PYTHON_CMD" -c "import setuptools" >/dev/null 2>&1; then
-    "$PYTHON_CMD" -m pip install "${pip_index_args[@]}" -e "$REPO_DIR" --no-build-isolation
-  else
-    # Sin setuptools local: intenta instalación normal (build aislado).
-    # Si falla por índice, sugiere instalar setuptools desde el index correcto.
-    if ! "$PYTHON_CMD" -m pip install "${pip_index_args[@]}" -e "$REPO_DIR"; then
-      warn "[backend] Falló la instalación. Si el error es hash mismatch de setuptools, ejecuta:"
-      warn "  $PYTHON_CMD -m pip install --index-url ${PIP_INDEX_URL:-https://pypi.org/simple} 'setuptools>=68'"
-      warn "  $PYTHON_CMD -m pip install -e '$REPO_DIR' --no-build-isolation"
-      return 1
-    fi
+  warn "[backend] Falló la instalación editable. Reintentando con build isolation..."
+  if "$PYTHON_CMD" -m pip install "${pip_index_args[@]}" -e "$REPO_DIR"; then
+    success "[backend] Dependencias Python instaladas."
+    return 0
   fi
-  success "[backend] Dependencias Python instaladas."
+
+  warn "[backend] Falló la instalación. Si el error es hash mismatch de setuptools, ejecuta:"
+  warn "  $PYTHON_CMD -m pip install --index-url ${_pip_index:-https://pypi.org/simple} 'setuptools>=68' wheel"
+  warn "  $PYTHON_CMD -m pip install -e '$REPO_DIR' --index-url ${_pip_index:-https://pypi.org/simple} --no-build-isolation"
+  return 1
 }
 
 install_frontend_deps() {

@@ -392,6 +392,17 @@ def _build_web_frontend() -> None:
     success("Frontend compilado.")
 
 
+def _pip_index_args() -> list[str]:
+    """Índice pip por defecto: PyPI público (evita artefactos corruptos en JFrog)."""
+    idx = os.environ.get("ODIN_PIP_INDEX_URL") or os.environ.get("PIP_INDEX_URL") or "https://pypi.org/simple"
+    args = ["--index-url", idx] if idx else []
+    return args
+
+
+def _pip_run(*args: str, capture_output: bool = False) -> subprocess.CompletedProcess:
+    return subprocess.run([sys.executable, "-m", "pip", *args], check=False, capture_output=capture_output, text=True)
+
+
 def _install_backend_deps(project_root: Path) -> None:
     """Editable-install the package so Python deps stay in sync.
 
@@ -407,10 +418,13 @@ def _install_backend_deps(project_root: Path) -> None:
     info("  Installing backend deps (python -m pip install -e .)...")
     # sys.executable, not bare `pip`: guarantees the same interpreter that runs
     # horus, so deps and the CLI entry point never land in different envs.
-    result = subprocess.run(
-        [sys.executable, "-m", "pip", "install", "-e", str(project_root)],
-        check=False,
-    )
+    idx = _pip_index_args()
+    # Orden: mantiene "-e <root>" justo después de "install" (contrato de tests)
+    # y agrega índice público + --no-build-isolation para evitar JFrog corrupto.
+    result = _pip_run("install", "-e", str(project_root), *idx, "--no-build-isolation")
+    if result.returncode != 0:
+        # fallback con build isolation por si el entorno no tenía setuptools utilizable
+        result = _pip_run("install", "-e", str(project_root), *idx)
     if result.returncode == 0:
         success("  Backend (horus-devtool) installed in editable mode")
     else:
@@ -563,61 +577,110 @@ def ps():
     known_pids = set()
     port_map: dict[str, list[str]] = {}
 
-    try:
-        netstat = subprocess.run(
-            ["netstat", "-ano"], capture_output=True, text=True, timeout=10,
-        )
-        for line in netstat.stdout.splitlines():
-            parts = line.strip().split()
-            if len(parts) >= 5 and parts[0] == "TCP" and "127.0.0.1:" in parts[1]:
-                port = parts[1].split(":")[1]
-                pid = parts[-1]
-                port_map.setdefault(pid, []).append(port)
-    except Exception:
-        pass
+    if sys.platform == "win32":
+        try:
+            netstat = subprocess.run(
+                ["netstat", "-ano"], capture_output=True, text=True, timeout=10,
+            )
+            for line in netstat.stdout.splitlines():
+                parts = line.strip().split()
+                if len(parts) >= 5 and parts[0] == "TCP" and "127.0.0.1:" in parts[1]:
+                    port = parts[1].split(":")[1]
+                    pid = parts[-1]
+                    port_map.setdefault(pid, []).append(port)
+        except Exception:
+            pass
 
-    # AWS CLI processes running SSM sessions (has full command line with target info)
-    try:
-        ps_cmd = [
-            "powershell", "-Command",
-            "Get-CimInstance Win32_Process -Filter \"Name='aws.exe' AND CommandLine LIKE '%ssm start-session%'\""
-            " | ForEach-Object { $_.ProcessId.ToString() + '|' + $_.CommandLine }",
-        ]
-        result = subprocess.run(ps_cmd, capture_output=True, text=True, timeout=10)
-        for line in result.stdout.strip().splitlines():
-            if "|" not in line:
-                continue
-            pid, cmdline = line.split("|", 1)
-            pid = pid.strip()
-            if not pid.isdigit() or pid in known_pids:
-                continue
-            known_pids.add(pid)
-            label, env = _parse_ssm_info(cmdline)
-            for p in (port_map.get(pid, ["?"])):
-                rows.append((pid, env, label, p))
-    except Exception:
-        pass
+        # AWS CLI processes running SSM sessions (has full command line with target info)
+        try:
+            ps_cmd = [
+                "powershell", "-Command",
+                "Get-CimInstance Win32_Process -Filter \"Name='aws.exe' AND CommandLine LIKE '%ssm start-session%'\""
+                " | ForEach-Object { $_.ProcessId.ToString() + '|' + $_.CommandLine }",
+            ]
+            result = subprocess.run(ps_cmd, capture_output=True, text=True, timeout=10)
+            for line in result.stdout.strip().splitlines():
+                if "|" not in line:
+                    continue
+                pid, cmdline = line.split("|", 1)
+                pid = pid.strip()
+                if not pid.isdigit() or pid in known_pids:
+                    continue
+                known_pids.add(pid)
+                label, env = _parse_ssm_info(cmdline)
+                for p in (port_map.get(pid, ["?"])):
+                    rows.append((pid, env, label, p))
+        except Exception:
+            pass
 
-    # session-manager-plugin.exe (orphan tunnels where CLI already exited)
-    try:
-        result = subprocess.run(
-            ["tasklist", "/FI", "IMAGENAME eq session-manager-plugin.exe", "/FO", "CSV", "/NH"],
-            capture_output=True, text=True, timeout=10,
-        )
-        for line in result.stdout.strip().splitlines():
-            if not line:
-                continue
-            parts = line.strip('"').split('","')
-            if len(parts) < 2:
-                continue
-            pid = parts[1].strip()
-            if pid in known_pids:
-                continue
-            known_pids.add(pid)
-            for p in (port_map.get(pid, ["?"])):
-                rows.append((pid, "?", "SSM Plugin", p))
-    except Exception:
-        pass
+        # session-manager-plugin.exe (orphan tunnels where CLI already exited)
+        try:
+            result = subprocess.run(
+                ["tasklist", "/FI", "IMAGENAME eq session-manager-plugin.exe", "/FO", "CSV", "/NH"],
+                capture_output=True, text=True, timeout=10,
+            )
+            for line in result.stdout.strip().splitlines():
+                if not line:
+                    continue
+                parts = line.strip('"').split('","')
+                if len(parts) < 2:
+                    continue
+                pid = parts[1].strip()
+                if pid in known_pids:
+                    continue
+                known_pids.add(pid)
+                for p in (port_map.get(pid, ["?"])):
+                    rows.append((pid, "?", "SSM Plugin", p))
+        except Exception:
+            pass
+    else:
+        # Linux/mac: best-effort con ss/lsof + ps.
+        try:
+            ss = subprocess.run(["ss", "-ltnp"], capture_output=True, text=True, timeout=10)
+            for line in ss.stdout.splitlines():
+                # ... 127.0.0.1:8100 ... users:(("python",pid=123,...))
+                m = re.search(r"127\.0\.0\.1:(\d+)\b.*pid=(\d+)", line)
+                if m:
+                    port_map.setdefault(m.group(2), []).append(m.group(1))
+        except Exception:
+            pass
+        if not port_map:
+            try:
+                lsof = subprocess.run(["lsof", "-nP", "-iTCP", "-sTCP:LISTEN"], capture_output=True, text=True, timeout=10)
+                for line in lsof.stdout.splitlines()[1:]:
+                    parts = line.split()
+                    if len(parts) >= 9:
+                        pid = parts[1]
+                        m = re.search(r"127\.0\.0\.1:(\d+)", parts[8])
+                        if m:
+                            port_map.setdefault(pid, []).append(m.group(1))
+            except Exception:
+                pass
+        try:
+            proc = subprocess.run(["ps", "-eo", "pid,args"], capture_output=True, text=True, timeout=10)
+            for line in proc.stdout.splitlines()[1:]:
+                line = line.strip()
+                if not line:
+                    continue
+                m = re.match(r"(\d+)\s+(.*)", line)
+                if not m:
+                    continue
+                pid, cmdline = m.group(1), m.group(2)
+                if "ssm start-session" in cmdline and "aws" in cmdline:
+                    if pid in known_pids:
+                        continue
+                    known_pids.add(pid)
+                    label, env = _parse_ssm_info(cmdline)
+                    for p in (port_map.get(pid, ["?"])):
+                        rows.append((pid, env, label, p))
+                elif "session-manager-plugin" in cmdline:
+                    if pid in known_pids:
+                        continue
+                    known_pids.add(pid)
+                    for p in (port_map.get(pid, ["?"])):
+                        rows.append((pid, "?", "SSM Plugin", p))
+        except Exception:
+            pass
 
     # Java processes: Kafka server + Kafdrop UI
     try:
@@ -757,7 +820,7 @@ def _setup_backend_dependencies(project_root: Path):
     """pip upgrade + editable install + chequeo de herramientas externas."""
     # pip upgrade
     pip_upgrade = subprocess.run(
-        [sys.executable, "-m", "pip", "install", "--upgrade", "pip"],
+        [sys.executable, "-m", "pip", "install", "--upgrade", "pip", *_pip_index_args()],
         capture_output=True,
     )
     if pip_upgrade.returncode == 0:
@@ -858,10 +921,16 @@ def update():
     # 2. Reinstall editable (refresh entry points, deps, version metadata)
     print()
     info("2/2 Reinstalling package (pip install -e .)...")
+    idx = _pip_index_args()
     install = subprocess.run(
-        [sys.executable, "-m", "pip", "install", "-e", str(project_root)],
+        [sys.executable, "-m", "pip", "install", "-e", str(project_root), *idx, "--no-build-isolation"],
         capture_output=True, text=True, check=False,
     )
+    if install.returncode != 0:
+        install = subprocess.run(
+            [sys.executable, "-m", "pip", "install", "-e", str(project_root), *idx],
+            capture_output=True, text=True, check=False,
+        )
     if install.returncode != 0:
         die(f"  Reinstall failed: {install.stderr.strip()}")
 
