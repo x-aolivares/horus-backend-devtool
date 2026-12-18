@@ -917,14 +917,18 @@ def update():
         log_dir.mkdir(parents=True, exist_ok=True)
         log = log_dir / "update.log"
         env = dict(os.environ, HORUS_UPDATE_INNER="1")
+        # Los flags de detach viven en un solo lugar (processes): nada de
+        # escribirlos acá — el test de open_url_detached lo hace cumplir.
+        from horus_library.adapters.processes import detached_popen_kwargs
+
         with open(log, "w", encoding="utf-8") as lf:
             subprocess.Popen(
                 [sys.executable, "-m", "horus_cli.cli", "update"],
                 stdout=lf,
                 stderr=subprocess.STDOUT,
                 env=env,
-                creationflags=subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP,
                 close_fds=True,
+                **detached_popen_kwargs(),
             )
         success(f"  Actualizando en segundo plano (log: {log})")
         info("  En unos segundos: horus version")

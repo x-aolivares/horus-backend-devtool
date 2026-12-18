@@ -47,7 +47,11 @@ class _Cfg:
 
 
 def test_family_uses_group_and_service_but_not_task_definition_type():
-    family = task_definition_family(PARAMETERS, "qa")
+    # Firma actual: (repo, env, parameters). El repo trae el prefijo y el
+    # task_definition_type ("backend") que la familia NO incluye.
+    family = task_definition_family(
+        "horus-trnxd-backend-payment-aggregator", "qa", PARAMETERS
+    )
 
     assert family == "horus-trnxd-payment-aggregator-qa-family"
 
@@ -55,7 +59,10 @@ def test_family_uses_group_and_service_but_not_task_definition_type():
 def test_family_changes_with_the_environment():
     """Dos ambientes son dos familias: es lo que hace comparables las filas."""
 
-    assert task_definition_family(PARAMETERS, "prod") != task_definition_family(PARAMETERS, "qa")
+    repo = "horus-trnxd-backend-payment-aggregator"
+    assert task_definition_family(repo, "prod", PARAMETERS) != task_definition_family(
+        repo, "qa", PARAMETERS
+    )
 
 
 # --- tag de la imagen -> id de pipeline ----------------------------------------
