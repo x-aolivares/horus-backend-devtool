@@ -198,6 +198,14 @@ find_python_for_uninstall() {
     [ -x "$MANAGED_PYTHON_DIR/bin/python3" ] && candidates+=("$MANAGED_PYTHON_DIR/bin/python3")
     [ -x "$MANAGED_PYTHON_DIR/bin/python" ] && candidates+=("$MANAGED_PYTHON_DIR/bin/python")
   fi
+  # Luego el Python de Odín (layout versionado: current/) y por último el PATH.
+  if [ "$PLATFORM" = "windows" ]; then
+    [ -x "$HOME/.odin/tools/python/current/python.exe" ] && candidates+=("$HOME/.odin/tools/python/current/python.exe")
+    [ -x "$HOME/.odin/tools/python/python.exe" ] && candidates+=("$HOME/.odin/tools/python/python.exe")
+  else
+    [ -x "$HOME/.odin/tools/python/current/bin/python3" ] && candidates+=("$HOME/.odin/tools/python/current/bin/python3")
+    [ -x "$HOME/.odin/tools/python/bin/python3" ] && candidates+=("$HOME/.odin/tools/python/bin/python3")
+  fi
   candidates+=(python3 python)
 
   local c

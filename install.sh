@@ -945,7 +945,9 @@ ensure_horus_on_path() {
   scripts_posix="$(win_to_posix "$scripts_dir")"
   prepend_path "$scripts_posix"
   prepend_path "$scripts_dir"
-  persist_path "$scripts_posix" "Python Scripts (horus)"
+  # Sin persistir: este Scripts es el del Python de Odín y Odín ya lo
+  # persistió (Git Bash + PATH de Usuario de Windows) al instalar Python.
+  # Horus no duplica esa propiedad ni con bloque `# horus:` ni en Windows.
 
   # Shim ~/.local/bin por conveniencia en Unix
   if [ "$PLATFORM" != "windows" ]; then
@@ -1086,9 +1088,10 @@ main() {
   cd "$REPO_DIR"
 
   # Registrar la ruta en el registro único de Odín (odin open horus).
-  # Odín es la fuente única: ~/.odin/state/repos/horus.path. Best-effort:
+  # Canónico: ~/.odin/state/deps/repos/horus.path (el legacy state/repos/
+  # se escribe también por compat con Odín viejo). Best-effort:
   # si ~/.odin no es escribible, no debe frenar la instalación de Horus.
-  mkdir -p "$HOME/.odin/state/repos" 2>/dev/null && printf '%s\n' "$REPO_DIR" > "$HOME/.odin/state/repos/horus.path" 2>/dev/null || true
+  mkdir -p "$HOME/.odin/state/deps/repos" "$HOME/.odin/state/repos" 2>/dev/null && printf '%s\n' "$REPO_DIR" > "$HOME/.odin/state/deps/repos/horus.path" 2>/dev/null && printf '%s\n' "$REPO_DIR" > "$HOME/.odin/state/repos/horus.path" 2>/dev/null || true
 
   load_versions
   info "Versiones objetivo (proyecto): Python ${PYTHON_VERSION} | Node ${NODE_VERSION} | npm ${NPM_VERSION} | Angular CLI ${ANGULAR_CLI_VERSION} | Maven: el de Odin (toolchain.env)"
