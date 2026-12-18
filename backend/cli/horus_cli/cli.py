@@ -905,6 +905,11 @@ def update(
         "--no-deps",
         help="Solo código de Horus (sin reinstalar dependencias). Úsalo cuando no cambiaron dependencias.",
     ),
+    foreground: bool = typer.Option(
+        False,
+        "--foreground",
+        help="Ejecutar en esta misma terminal (sin segundo plano).",
+    ),
 ):
     """Update the horus command.
 
@@ -918,7 +923,7 @@ def update(
     # En Windows, el propio horus.exe en ejecución bloquea su reemplazo
     # (WinError 32): salvo en el hijo ya desprendido, acá solo se lanza el
     # updater en segundo plano y este proceso sale enseguida.
-    if sys.platform == "win32" and os.environ.get("HORUS_UPDATE_INNER") != "1":
+    if sys.platform == "win32" and os.environ.get("HORUS_UPDATE_INNER") != "1" and not foreground:
         log_dir = Path.home() / ".horus"
         log_dir.mkdir(parents=True, exist_ok=True)
         log = log_dir / "update.log"
