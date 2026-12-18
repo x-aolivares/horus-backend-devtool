@@ -744,28 +744,13 @@ def _replace_wrapper_with_eval(bashrc: Path):
     bashrc.write_text("\n".join(cleaned) + "\n")
 
 
-def _setup_config(config_dir: Path):
-    examples = sorted(config_dir.glob("*.example"))
-    for example in examples:
-        target_name = example.name.replace(".example", "")
-        # skip generic template pattern
-        if target_name == "env.environment":
-            continue
-        target = config_dir / target_name
-        if target.exists():
-            success(f"  {target_name} already exists")
-        else:
-            warn(f"  {target_name} not found")
-            yn = input(f"  Create from {example.name}? (Y/n): ")
-            if yn.lower() != "n":
-                content = example.read_text()
-                target.write_text(content)
-                success(f"  Created {target_name} — edit values before using")
-                info(f"    -> odin open horus  # + tu editor")
+def _setup_shell_and_config():
+    """Shell integration. Solo aplica al lado backend.
 
-
-def _setup_shell_and_config(config_dir: Path):
-    """Shell integration + config files. Solo aplica al lado backend."""
+    Los archivos `env.*` NO se solicitan ni se crean acá: los genera el
+    usuario a mano desde los `.example`, o explícitamente con
+    `horus make environment <nombre>` cuando los necesite.
+    """
     # 1. Ensure Python Scripts directory is on PATH
     bashrc = Path.home() / ".bashrc"
     scripts_dir = venv_scripts_dir()
@@ -810,10 +795,7 @@ def _setup_shell_and_config(config_dir: Path):
         warn(f"No .bashrc found at {bashrc}")
         info(f"  Add manually:\n  {eval_marker}")
 
-    # 3. Config files
-    print()
-    info("Config files:")
-    _setup_config(config_dir)
+    # Sin paso de config files: `horus setup` ya no solicita ni crea env.*.
 
 
 def _setup_backend_dependencies(project_root: Path):
@@ -865,37 +847,21 @@ def setup(
         ),
     ] = False,
 ):
-    """Validar/crear configuración de entorno (sin instalar dependencias).
+    """Configurar la integración de shell (sin instalar dependencias).
 
     La instalación (Python/Node/AWS/Kafka/deps) la hace install.sh.
-    Este comando solo verifica y crea los archivos de configuración necesarios.
+    Este comando solo deja lista la shell; no solicita, crea ni valida
+    archivos `env.*` (se crean a mano desde los `.example` o con
+    `horus make environment <nombre>`, cuando se necesiten).
     """
     if front and back:
         die("--front y --back no se pueden combinar")
 
-    project_root = get_project_root()
     info("=== Horus Setup (config) ===")
     print()
 
     # Shell integration (no instala nada, solo configura)
-    _setup_shell_and_config(project_config_dir(project_root))
-
-    print()
-    info("Validación:")
-    cfg_dir = project_config_dir(project_root)
-    for name in ("env.base",):
-        p = cfg_dir / name
-        if p.exists():
-            success(f"  {name} OK")
-        else:
-            warn(f"  {name} falta — créalo desde {name}.example")
-
-    # Aviso de entornos
-    envs = [p.name for p in cfg_dir.glob("env.*") if not p.name.endswith(".example") and p.name not in ("env.base", "env.local")]
-    if envs:
-        success(f"  Entornos: {', '.join(sorted(envs))}")
-    else:
-        warn("  No hay entornos creados. Usa: horus make environment <nombre> (ej. qa, uat, dev)")
+    _setup_shell_and_config()
 
     print()
     success("Setup (config) completo. Instalaciones las maneja: bash install.sh")

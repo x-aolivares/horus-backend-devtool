@@ -62,7 +62,7 @@ Para subir versiones del toolchain, editá `PYTHON_VERSION`/`NODE_VERSION`/`NPM_
 
 ## Configuración
 
-El bootstrap valida/crea la config base. La configuración de entornos se maneja con archivos en `backend/config/`:
+Ni el bootstrap ni `horus setup` solicitan ni crean archivos `.env`: los creás cuando los necesites. La configuración de entornos se maneja con archivos en `backend/config/`:
 
 - `env.base` — valores compartidos (base). Se crea desde `env.base.example`.
 - `env.<ambiente>` — por entorno (`env.qa`, `env.dev`, etc.). Crear manualmente desde `backend/config/env.environment.example` o con:
@@ -74,7 +74,7 @@ horus make environment qa
 Comandos útiles:
 
 ```bash
-horus setup               # valida/crea env.base y la integración de shell (sin instalaciones)
+horus setup               # solo integración de shell (no crea ni valida env.*; sin instalaciones)
 horus config              # mostrar config actual
 horus config dev          # mostrar config de un ambiente
 odin open horus           # ir al repo de Horus (vía Odín)
@@ -147,7 +147,7 @@ horus version                        # Version instalada
 horus config                         # Mostrar config actual
 horus config dev                     # Mostrar config de un ambiente
 odin open horus                        # Ir al directorio del proyecto (vía Odín)
-horus setup                          # Validar/crear config de entorno y shell integration
+horus setup                          # Solo shell integration (no crea ni valida env.*)
 horus reload                         # Reinstalar paquete + recargar .bashrc
 horus py-purge                       # Limpiar cache pip
 ```

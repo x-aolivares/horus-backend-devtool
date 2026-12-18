@@ -171,6 +171,34 @@ def test_setup_rejects_both_flags(monkeypatch, tmp_path):
     assert calls == [], "no debe instalar nada cuando los flags se contradicen"
 
 
+def test_setup_does_not_request_or_create_env_files(monkeypatch, tmp_path, capsys):
+    """setup() no solicita ni crea env.* (ni reclama env.base/entornos).
+
+    Los .env se crean a mano desde los .example o con
+    `horus make environment`, nunca como efecto de setup/install.
+    """
+    calls = _stub_everything(monkeypatch, tmp_path)
+    cfg_dir = tmp_path / "repo" / "backend" / "config"
+    (cfg_dir / "env.base.example").write_text("A=1\n", encoding="utf-8")
+    (cfg_dir / "env.local.example").write_text("B=2\n", encoding="utf-8")
+    (tmp_path / ".bashrc").write_text("")
+
+    def _boom(*a, **k):
+        raise AssertionError("setup() no debe pedir nada por input()")
+
+    monkeypatch.setattr(builtins, "input", _boom)
+
+    cli.setup()
+
+    assert not (cfg_dir / "env.base").exists()
+    assert not (cfg_dir / "env.local").exists()
+    out = capsys.readouterr().out
+    assert "Create from" not in out
+    assert "env.base falta" not in out
+    assert "No hay entornos creados" not in out
+    assert "Config files" not in out
+
+
 def test_setup_final_message_points_to_install_sh(monkeypatch, tmp_path, capsys):
     _stub_everything(monkeypatch, tmp_path)
 
