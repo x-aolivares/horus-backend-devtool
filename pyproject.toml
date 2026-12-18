@@ -20,6 +20,13 @@ horus = "horus_cli.cli:app"
 where = ["backend/library", "backend/api", "backend/cli"]
 include = ["horus_library*", "horus_api*", "horus_cli*"]
 
+# El front compilado (horus_api/static/) viaja DENTRO del paquete: es lo
+# que permite el modo empaquetado (pip desde GitHub, sin clon) sirviendo
+# la web desde site-packages. En desarrollo se reconstruye con
+# `cd frontend && npm run build` + copiar dist/browser a static/.
+[tool.setuptools.package-data]
+horus_api = ["static/**/*"]
+
 [tool.pytest.ini_options]
 testpaths = ["backend/tests"]
 

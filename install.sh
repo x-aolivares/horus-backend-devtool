@@ -10,15 +10,16 @@
 # Uso (desde el repo):
 #   bash install.sh
 #
-# Uso (one-liner, instala/clona si hace falta):
+# Uso (one-liner, solo el comando + su web, SIN clonar — modo empaquetado):
 #   bash <(curl -fsSL --ssl-no-revoke https://raw.githubusercontent.com/x-aolivares/horus-devtool/master/install.sh)
+#   └─ pip instala horus desde GitHub @master en el Python de Odín; el front
+#      Angular viaja dentro del paquete (horus_api/static/). Actualizar: horus update
 #
 # (la forma con pipe `curl ... | bash` también funciona, pero no puede recargar
 #  la shell actual automáticamente; en ese caso ejecuta: source ~/.bashrc)
 #
 # Variables opcionales:
-#   HORUS_REPO_URL     URL git para clonar (default: origin de este repo)
-#   HORUS_INSTALL_DIR  Directorio destino si se clona (default: $PWD/horus-devtool)
+#   HORUS_GIT_URL      URL pip del paquete (default: git+https://github.com/x-aolivares/horus-devtool.git@master)
 #   HORUS_PYTHON_VERSION / HORUS_NODE_VERSION / HORUS_NPM_VERSION / HORUS_ANGULAR_CLI_VERSION
 #                      Sobrescriben las versiones del env.base (Maven lo
 #                      versiona Odin en su toolchain.env)
@@ -59,8 +60,9 @@ mkdir -p "$TOOLS_DIR"
 # --- Localizar o clonar el repo ----------------------------------------------
 REPO_URL_DEFAULT="https://github.com/x-aolivares/horus-devtool.git"
 REPO_URL="${HORUS_REPO_URL:-$REPO_URL_DEFAULT}"
-# Default: clonar en el directorio actual (donde el usuario ejecutó el comando).
-INSTALL_DIR="${HORUS_INSTALL_DIR:-$PWD/horus-devtool}"
+# Modo empaquetado (one-liner fuera de un clon): pip desde GitHub, sin clonar.
+PACKAGED_MODE=0
+HORUS_GIT_URL="${HORUS_GIT_URL:-git+https://github.com/x-aolivares/horus-devtool.git@master}"
 
 resolve_repo() {
   RUNNING_FROM_REPO=0
@@ -81,16 +83,12 @@ resolve_repo() {
     RUNNING_FROM_REPO=1
     return
   fi
-  # 3) Modo curl|bash (fuera del repo): clonar/actualizar.
-  if [ -d "$INSTALL_DIR/.git" ]; then
-    info "Repo existente en $INSTALL_DIR — actualizando..."
-    git -C "$INSTALL_DIR" pull --ff-only || warn "No se pudo actualizar (continuando con la copia local)"
-  else
-    info "Clonando horus-devtool en $INSTALL_DIR ..."
-    command -v git >/dev/null 2>&1 || die "git no está instalado. Instalá Git (incluye Git Bash en Windows) y volvé a intentar."
-    git clone "$REPO_URL" "$INSTALL_DIR"
-  fi
-  REPO_DIR="$INSTALL_DIR"
+  # 3) Modo curl|bash (fuera del repo): EMPAQUETADO — no se clona nada.
+  # El comando `horus` (con su web dentro del paquete) se instala con pip
+  # desde GitHub @master en el Python de Odín. Actualizar: `horus update`.
+  # El modo editable queda para correr este script dentro de un clon.
+  PACKAGED_MODE=1
+  REPO_DIR=""
   RUNNING_FROM_REPO=0
 }
 
@@ -890,6 +888,21 @@ EOF
 
 # --- Dependencias del proyecto -----------------------------------------------
 install_backend_deps() {
+  if [ "$PACKAGED_MODE" = "1" ]; then
+    info "[backend] Instalando el comando horus (empaquetado, sin clon) con $PYTHON_CMD ..."
+    local _pip_index="${ODIN_PIP_INDEX_URL-${PIP_INDEX_URL-https://pypi.org/simple}}"
+    export PIP_INDEX_URL="$_pip_index"
+    unset PIP_EXTRA_INDEX_URL PIP_NO_INDEX 2>/dev/null || true
+    local pip_index_args=()
+    [ -n "$_pip_index" ] && pip_index_args+=(--index-url "$_pip_index")
+    "$PYTHON_CMD" -m pip install --upgrade pip "${pip_index_args[@]}" >/dev/null 2>&1 || warn "No se pudo actualizar pip (continuando)."
+    if "$PYTHON_CMD" -m pip install "${pip_index_args[@]}" --force-reinstall --upgrade "$HORUS_GIT_URL"; then
+      success "[backend] Comando horus instalado (empaquetado)."
+      return 0
+    fi
+    warn "[backend] Falló la instalación empaquetada. Si necesitás el front en desarrollo, cloná el repo y corré install.sh desde adentro."
+    return 1
+  fi
   info "[backend] Instalando paquete (editable) con $PYTHON_CMD ..."
   # Política por defecto: PyPI público. Evita índices corporativos (JFrog) que
   # pueden servir artefactos corruptos (ej. setuptools con hash 0 bytes).
@@ -923,6 +936,10 @@ install_backend_deps() {
 }
 
 install_frontend_deps() {
+  if [ "$PACKAGED_MODE" = "1" ]; then
+    info "[frontend] Modo empaquetado: la web viaja dentro del paquete (horus_api/static) — nada que compilar."
+    return 0
+  fi
   local frontend="$REPO_DIR/frontend"
   if [ ! -f "$frontend/package.json" ]; then
     warn "[frontend] No se encontró frontend/package.json — se omite."
@@ -1084,14 +1101,17 @@ main() {
   printf '\n%s=== horus-devtool bootstrap (%s/%s) ===%s\n\n' "$C_CYAN" "$PLATFORM" "$ARCH_NORM" "$C_RESET"
 
   resolve_repo
-  info "Repo: $REPO_DIR"
-  cd "$REPO_DIR"
-
-  # Registrar la ruta en el registro único de Odín (odin open horus).
-  # Canónico: ~/.odin/state/deps/repos/horus.path (el legacy state/repos/
-  # se escribe también por compat con Odín viejo). Best-effort:
-  # si ~/.odin no es escribible, no debe frenar la instalación de Horus.
-  mkdir -p "$HOME/.odin/state/deps/repos" "$HOME/.odin/state/repos" 2>/dev/null && printf '%s\n' "$REPO_DIR" > "$HOME/.odin/state/deps/repos/horus.path" 2>/dev/null && printf '%s\n' "$REPO_DIR" > "$HOME/.odin/state/repos/horus.path" 2>/dev/null || true
+  if [ "$PACKAGED_MODE" = "1" ]; then
+    info "Modo empaquetado (one-liner): se instala solo el comando horus, sin clon."
+  else
+    info "Repo: $REPO_DIR"
+    cd "$REPO_DIR"
+    # Registrar la ruta en el registro único de Odín (odin open horus).
+    # Canónico: ~/.odin/state/deps/repos/horus.path (el legacy state/repos/
+    # se escribe también por compat con Odín viejo). Best-effort:
+    # si ~/.odin no es escribible, no debe frenar la instalación de Horus.
+    mkdir -p "$HOME/.odin/state/deps/repos" "$HOME/.odin/state/repos" 2>/dev/null && printf '%s\n' "$REPO_DIR" > "$HOME/.odin/state/deps/repos/horus.path" 2>/dev/null && printf '%s\n' "$REPO_DIR" > "$HOME/.odin/state/repos/horus.path" 2>/dev/null || true
+  fi
 
   load_versions
   info "Versiones objetivo (proyecto): Python ${PYTHON_VERSION} | Node ${NODE_VERSION} | npm ${NPM_VERSION} | Angular CLI ${ANGULAR_CLI_VERSION} | Maven: el de Odin (toolchain.env)"

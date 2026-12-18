@@ -1,0 +1,5 @@
+# El front compilado viaja dentro del paquete (ver pyproject.toml):
+# sin esto, el sdist/wheel desde git no incluiría horus_api/static/.
+recursive-include backend/api/horus_api/static *
+global-exclude *.pyc
+global-exclude __pycache__

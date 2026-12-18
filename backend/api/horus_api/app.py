@@ -33,7 +33,27 @@ from .routes import aws, db, deployments, envs, kafka_agent, params, sessions, w
 #: se registra y el catch-all `/{full_path:path}` no se come nada. Es lo que
 #: `backend/tests/conftest.py` setea para toda la suite: los tests que prueban el
 #: camino de "no hay build" setean `FRONTEND_DIST` a un directorio inexistente.
-FRONTEND_DIST = Path(os.environ["HORUS_WEB_DIST"]) if os.environ.get("HORUS_WEB_DIST") else project_root() / "frontend" / "dist" / "browser"
+def _frontend_dist() -> Path:
+    """Dónde están los assets de Angular, en orden:
+
+    1. `HORUS_WEB_DIST` (explícito; un directorio vacío lo desactiva a
+       propósito — así lo usan los tests).
+    2. `<repo>/frontend/dist/browser` (modo desarrollo, clon editable).
+    3. `horus_api/static/` DENTRO del paquete (modo empaquetado: el comando
+       `horus` instalado con pip, sin clon — el front viaja en el paquete).
+    """
+    if os.environ.get("HORUS_WEB_DIST"):
+        return Path(os.environ["HORUS_WEB_DIST"])
+    repo_dist = project_root() / "frontend" / "dist" / "browser"
+    if (repo_dist / "index.html").is_file():
+        return repo_dist
+    package_static = Path(__file__).resolve().parent / "static"
+    if (package_static / "index.html").is_file():
+        return package_static
+    return repo_dist
+
+
+FRONTEND_DIST = _frontend_dist()
 
 
 def _serve_spa(app: FastAPI) -> None:

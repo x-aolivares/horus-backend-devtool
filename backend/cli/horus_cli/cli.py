@@ -867,38 +867,105 @@ def setup(
     success("Setup (config) completo. Instalaciones las maneja: bash install.sh")
 
 
+def _editable_project_root() -> Path | None:
+    """Raíz del clon si horus está instalado editable (modo desarrollo).
+
+    Se mira el `direct_url.json` de la distribución: editable apunta a
+    `file://...` (el clon); empaquetado apunta al git de GitHub.
+    """
+    try:
+        from importlib.metadata import distribution
+
+        dist = distribution("horus-devtool")
+        direct = dist.read_text("direct_url.json")
+    except Exception:  # noqa: BLE001 - sin metadatos: se asume empaquetado
+        return None
+    if not direct:
+        return None
+    try:
+        import json
+        from urllib.parse import unquote, urlparse
+
+        data = json.loads(direct)
+    except Exception:  # noqa: BLE001
+        return None
+    if not data.get("dir_info", {}).get("editable"):
+        return None
+    url = data.get("url", "")
+    path = unquote(urlparse(url).path)
+    # En Windows file:///C:/... deja la barra inicial; Path la tolera.
+    root = Path(path)
+    return root if (root / "pyproject.toml").is_file() else None
+
+
 @app.command()
 def update():
-    """Pull latest code and reinstall the editable package."""
-    project_root = get_project_root()
+    """Update the horus command.
 
+    Modo empaquetado (one-liner, sin clon): pip reinstala desde GitHub
+    @master (el front viaja dentro del paquete). Modo desarrollo
+    (editable): git pull + reinstall editable.
+    """
     info("=== Horus Update ===")
     print()
 
-    # 1. Pull latest code
-    info("1/2 Pulling latest code...")
-    pull = subprocess.run(
-        ["git", "pull", "--ff-only"],
-        cwd=str(project_root), text=True, check=False,
-    )
-    if pull.returncode != 0:
-        warn("  git pull failed — continuing with current code")
+    # En Windows, el propio horus.exe en ejecución bloquea su reemplazo
+    # (WinError 32): salvo en el hijo ya desprendido, acá solo se lanza el
+    # updater en segundo plano y este proceso sale enseguida.
+    if sys.platform == "win32" and os.environ.get("HORUS_UPDATE_INNER") != "1":
+        log_dir = Path.home() / ".horus"
+        log_dir.mkdir(parents=True, exist_ok=True)
+        log = log_dir / "update.log"
+        env = dict(os.environ, HORUS_UPDATE_INNER="1")
+        with open(log, "w", encoding="utf-8") as lf:
+            subprocess.Popen(
+                [sys.executable, "-m", "horus_cli.cli", "update"],
+                stdout=lf,
+                stderr=subprocess.STDOUT,
+                env=env,
+                creationflags=subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP,
+                close_fds=True,
+            )
+        success(f"  Actualizando en segundo plano (log: {log})")
+        info("  En unos segundos: horus version")
+        return
 
-    # 2. Reinstall editable (refresh entry points, deps, version metadata)
-    print()
-    info("2/2 Reinstalling package (pip install -e .)...")
     idx = _pip_index_args()
-    install = subprocess.run(
-        [sys.executable, "-m", "pip", "install", "-e", str(project_root), *idx, "--no-build-isolation"],
-        capture_output=True, text=True, check=False,
-    )
-    if install.returncode != 0:
+    project_root = _editable_project_root()
+    if project_root is not None:
+        info("1/2 Pulling latest code (modo desarrollo, editable)...")
+        pull = subprocess.run(
+            ["git", "pull", "--ff-only"],
+            cwd=str(project_root), text=True, check=False,
+        )
+        if pull.returncode != 0:
+            warn("  git pull failed — continuing with current code")
+
+        print()
+        info("2/2 Reinstalling package (pip install -e .)...")
         install = subprocess.run(
-            [sys.executable, "-m", "pip", "install", "-e", str(project_root), *idx],
+            [sys.executable, "-m", "pip", "install", "-e", str(project_root), *idx, "--no-build-isolation"],
             capture_output=True, text=True, check=False,
         )
-    if install.returncode != 0:
-        die(f"  Reinstall failed: {install.stderr.strip()}")
+        if install.returncode != 0:
+            install = subprocess.run(
+                [sys.executable, "-m", "pip", "install", "-e", str(project_root), *idx],
+                capture_output=True, text=True, check=False,
+            )
+        if install.returncode != 0:
+            die(f"  Reinstall failed: {install.stderr.strip()}")
+    else:
+        url = os.environ.get(
+            "HORUS_GIT_URL",
+            "git+https://github.com/x-aolivares/horus-devtool.git@master",
+        )
+        info("Modo empaquetado: reinstalando desde GitHub @master (sin clon)...")
+        install = subprocess.run(
+            [sys.executable, "-m", "pip", "install", "--force-reinstall", "--upgrade", url, *idx],
+            capture_output=True, text=True, check=False,
+        )
+        if install.returncode != 0:
+            die(f"  Reinstall failed: {install.stderr.strip()}")
 
     print()
     success("Update complete")
