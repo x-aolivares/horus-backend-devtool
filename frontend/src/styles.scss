@@ -1992,18 +1992,20 @@ td.row-actions {
   align-items: center;
 }
 
-/* El `<select>` pelado del tamaño de página, con su etiqueta al lado como el resto
-   de los selects de la app. Sin `display:flex` el label y el select se separan
-   con el space del inline. */
+/* El `<select>` pelado del tamaño de página, con su etiqueta al lado. */
 .table-pagination__size {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 0.375rem;
-  font-size: 0.75rem;
+  gap: 6px;
+  font-size: 12px;
+  white-space: nowrap;
 
   select {
-    padding: 0.25rem 0.375rem;
-    font-size: var(--text-xs);
+    width: auto;
+    min-width: 72px;
+    padding: 5px 8px;
+    font-size: 12px;
+    min-height: 32px;
   }
 }
 

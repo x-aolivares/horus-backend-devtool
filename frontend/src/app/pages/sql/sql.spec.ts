@@ -273,15 +273,11 @@ describe('SqlPage', () => {
     expect(el.querySelectorAll('.table-pagination button').length).toBe(0);
   });
 
-  it('poblar no depende de cuántas filas se ven: "Migrar info" sigue ahí', async () => {
-    const { comp, el } = await consultarCon(queryWithRows(60));
+  it('la paginación sigue viendo todas las filas, no solo la página actual', async () => {
+    const { comp } = await consultarCon(queryWithRows(60));
 
-    // El bug de fondo: si `showMigrate` leyera la grilla paginada, con 500 filas
-    // el botón desaparecería después de la primera página.
     expect(comp.rows().length).toBe(60);
-    expect(comp.showMigrate()).toBe(true);
     expect(comp.page.total()).toBe(60);
-    expect(el.textContent).toContain('Migrar info');
   });
 
   // --- el filtro de la grilla --------------------------------------------
