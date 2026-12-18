@@ -965,7 +965,7 @@ def update():
         )
         info("Modo empaquetado: reinstalando desde GitHub @master (sin clon)...")
         install = subprocess.run(
-            [sys.executable, "-m", "pip", "install", "--force-reinstall", "--upgrade", url, *idx],
+            [sys.executable, "-m", "pip", "install", "--force-reinstall", "--upgrade", "--no-cache-dir", url, *idx],
             capture_output=True, text=True, check=False,
         )
         if install.returncode != 0:

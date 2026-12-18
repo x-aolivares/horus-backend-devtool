@@ -896,7 +896,7 @@ install_backend_deps() {
     local pip_index_args=()
     [ -n "$_pip_index" ] && pip_index_args+=(--index-url "$_pip_index")
     "$PYTHON_CMD" -m pip install --upgrade pip "${pip_index_args[@]}" >/dev/null 2>&1 || warn "No se pudo actualizar pip (continuando)."
-    if "$PYTHON_CMD" -m pip install "${pip_index_args[@]}" --force-reinstall --upgrade "$HORUS_GIT_URL"; then
+    if "$PYTHON_CMD" -m pip install "${pip_index_args[@]}" --force-reinstall --upgrade --no-cache-dir "$HORUS_GIT_URL"; then
       success "[backend] Comando horus instalado (empaquetado)."
       return 0
     fi
