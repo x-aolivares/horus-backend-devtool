@@ -190,8 +190,10 @@ persist_windows_user_path() {
     \$p = [Environment]::GetEnvironmentVariable('Path', 'User')
     \$parts = @()
     if (\$p) { \$parts = \$p -split ';' | Where-Object { \$_ -ne '' } }
-    if (\$parts -notcontains '$win_dir') {
-      [Environment]::SetEnvironmentVariable('Path', ((\$parts + '$win_dir') -join ';'), 'User')
+    \$filtered = @(\$parts | Where-Object { \$_.ToLowerInvariant() -ne '$win_dir'.ToLowerInvariant() })
+    \$new = (@('$win_dir') + \$filtered) -join ';'
+    if (\$new -ne (\$parts -join ';')) {
+      [Environment]::SetEnvironmentVariable('Path', \$new, 'User')
       Write-Output 'added'
     } else { Write-Output 'present' }
   " 2>/dev/null | grep -q '^added$'; then
@@ -1036,12 +1038,13 @@ ensure_via_odin() {
     odin_dir="${odin_pair%%|*}"
     odin_label="${odin_pair##*|}"
     prepend_path "$odin_dir"
-    # Persistir en ~/.bashrc lo que exista: si la tool ya estaba instalada,
-    # Odin no vuelve a persistir su PATH y sin esto la dependencia quedaría
-    # solo en la sesión del instalador. persist_path deduplica por directorio.
-    if [ -d "$odin_dir" ]; then
-      persist_path "$odin_dir" "$odin_label"
-    fi
+    # Odín es la única verdad del PATH de sus dependencias: Horus NO persiste
+    # estos directorios ni en ~/.bashrc (`# horus:`) ni en el PATH de Usuario
+    # de Windows. Antes lo hacía (con append), duplicaba la propiedad del PATH
+    # y dejaba entradas `.odin` que el uninstall de Horus luego trataba de
+    # limpiar. Odín ya persistió al instalar (Git Bash + Windows/PowerShell);
+    # acá basta dejarlo en el PATH de esta sesión.
+    :
   done
   # JAVA_HOME de Odin tampoco llega a esta shell (lo usa Maven, p. ej.).
   if [ -z "${JAVA_HOME:-}" ] && [ -d "$HOME/.odin/tools/java/bin" ]; then
