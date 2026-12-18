@@ -4,9 +4,115 @@
 }
 
 .shell {
-  display: grid;
-  grid-template-columns: 16rem minmax(0, 1fr);
+  display: flex;
+  flex-direction: column;
   min-height: 100vh;
+  background: var(--bg);
+}
+
+/* --------------------------------------------------------------- header (GitHub-like) */
+
+.gh-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px;
+  min-height: 64px;
+  background: #24292f;
+  color: #ffffff;
+  border-bottom: 1px solid #24292f;
+  position: sticky;
+  top: 0;
+  z-index: 30;
+}
+
+.gh-header__left,
+.gh-header__right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.gh-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: #ffffff;
+  text-decoration: none;
+  font-size: 16px;
+  line-height: 1.25;
+  min-width: 0;
+
+  &:hover {
+    text-decoration: none;
+    color: #ffffff;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #2f81f7;
+    outline-offset: 4px;
+    border-radius: 6px;
+  }
+}
+
+.gh-brand__mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  flex: 0 0 auto;
+}
+
+.gh-brand__name {
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.gh-brand__sub {
+  font-weight: 400;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.gh-header__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  background: transparent;
+  color: #ffffff;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background-color 80ms cubic-bezier(0.33, 1, 0.68, 1), border-color 80ms cubic-bezier(0.33, 1, 0.68, 1);
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.12);
+    border-color: rgba(255, 255, 255, 0.5);
+    text-decoration: none;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #2f81f7;
+    outline-offset: 2px;
+  }
+
+  &.active {
+    background: rgba(255, 255, 255, 0.16);
+  }
+}
+
+/* --------------------------------------------------------------- body layout */
+
+.shell-body {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  min-height: calc(100vh - 64px);
+  align-items: start;
 }
 
 /* --------------------------------------------------------------- sidebar */
@@ -14,81 +120,56 @@
 .sidebar {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
-  padding: 1.25rem 0.75rem;
+  gap: 16px;
+  padding: 16px;
   background: var(--sys-bg);
-  border-right: 0.0625rem solid var(--border);
+  border-right: 1px solid var(--border);
   position: sticky;
-  top: 0;
-  height: 100vh;
+  top: 64px;
+  min-height: calc(100vh - 64px);
   overflow-y: auto;
-  transition: background-color var(--sys-dur) var(--sys-ease);
-}
-
-/* El wordmark conserva Valdema: es la única fuente de marca que trae la app y
-   la única pieza que no es "de sistema". Sacarla no sumanada al look Apple y
-   deja el producto sin nombre propio en pantalla. */
-.sidebar .brand {
-  font-family:
-    'ValdemaMedium',
-    -apple-system,
-    BlinkMacSystemFont,
-    'Segoe UI',
-    system-ui,
-    sans-serif;
-  font-weight: 400;
-  font-size: 1.25rem;
-  color: var(--sys-blue);
-  letter-spacing: 0.015625rem;
-  padding: 0 0.5rem;
-}
-
-.sidebar .brand span {
-  color: var(--sys-text-secondary);
-  font-family: var(--sys-sans);
-  font-size: var(--text-sm);
-  font-weight: 600;
+  overflow-x: hidden;
+  min-width: 0;
 }
 
 .nav {
   display: flex;
   flex-direction: column;
-  gap: 1.125rem;
+  gap: 16px;
   flex: 1;
+  min-width: 0;
 }
 
-/* Inicio no pertenece a ninguna sección: se separa con una línea para que se
-   lea como un reset y no como el primer ítem de un grupo. */
 .nav .home {
   display: block;
-  padding: 0.4375rem 0.5rem;
-  border-radius: var(--sys-radius-sm);
-  border-bottom: 0.0625rem solid var(--border);
-  color: var(--sys-text);
-  font-size: var(--text-sm);
-  font-weight: 600;
-  transition:
-    background-color var(--sys-dur-fast) var(--sys-ease),
-    color var(--sys-dur-fast) var(--sys-ease);
+  padding: 6px 8px;
+  border-radius: 6px;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+  text-decoration: none;
+  transition: background-color 80ms cubic-bezier(0.33, 1, 0.68, 1);
 
   &:hover {
-    background: var(--sys-surface);
+    background: var(--sys-hover-bg);
     text-decoration: none;
   }
 
   &.active {
-    color: var(--sys-blue);
+    font-weight: 600;
+    background: var(--sys-hover-bg);
+    color: var(--text);
   }
 }
 
 .section-label {
-  margin: 0 0 0.25rem;
-  padding: 0 0.5rem;
-  font-size: var(--text-xxs);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--sys-text-secondary);
+  margin: 0 0 4px;
+  padding: 0 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  line-height: 20px;
 }
 
 .section ul {
@@ -97,158 +178,114 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.0625rem;
+  gap: 2px;
 }
 
-/* Los ítems del menú llevan el mismo tratamiento que el resto de la app:
-   transición de color de fondo, radio grande del lado derecho y el activo
-   marcado con el relleno tenue más el filo de acento a la izquierda. */
 .section a {
   display: block;
-  padding: 0.375rem 0.5rem 0.375rem 0.6875rem;
-  border-left: 0.125rem solid transparent;
-  border-radius: 0 var(--sys-radius-sm) var(--sys-radius-sm) 0;
-  color: var(--sys-text);
-  font-size: var(--text-sm);
+  padding: 6px 8px;
+  border-radius: 6px;
+  color: var(--text);
+  font-size: 14px;
+  line-height: 20px;
   text-decoration: none;
-  transition:
-    background-color var(--sys-dur-fast) var(--sys-ease),
-    border-color var(--sys-dur-fast) var(--sys-ease);
+  transition: background-color 80ms cubic-bezier(0.33, 1, 0.68, 1);
+  overflow-wrap: anywhere;
 
   &:hover {
-    background: var(--sys-surface);
+    background: var(--sys-hover-bg);
+    text-decoration: none;
   }
 
   &.active {
-    color: var(--sys-blue);
+    background: var(--sys-hover-bg);
     font-weight: 600;
-    background: var(--sys-selected-bg);
-    border-left-color: var(--sys-blue);
+    color: var(--text);
+    box-shadow: inset 3px 0 0 #fd8c73;
+    padding-left: 11px;
   }
 }
 
 .section-empty {
   margin: 0;
-  padding: 0.1875rem 0.5rem 0.1875rem 0.6875rem;
-  font-size: var(--text-xs);
+  padding: 6px 8px;
+  font-size: 12px;
   color: var(--muted);
-  font-style: italic;
-}
-
-.theme-toggle {
-  flex: none;
-  background: var(--sys-elevated);
-  color: var(--sys-blue);
-  border: 0.0625rem solid var(--sys-blue);
-  border-radius: var(--sys-radius-md);
-  min-height: var(--sys-control-h);
-  padding: 0 0.75rem;
-  font-size: var(--text-sm);
-  font-weight: 600;
-
-  &:hover:not(:disabled) {
-    background: var(--sys-selected-bg);
-    border-color: var(--sys-blue-hover);
-  }
-
-  /* Es un botón con borde de acento, así que aplica la misma regla que
-     `.secondary`: el anillo de foco no puede ser del color del borde o no se
-     distingue del control. */
-  &:focus-visible {
-    outline: 0.125rem solid var(--accent);
-    outline-offset: 0.125rem;
-  }
 }
 
 /* ------------------------------------------------------------------ main */
 
-/* El ancho vive acá y no en `.panel`. El panel es una superficie dentro del
-   contenido, no el contenido: angostarlo ahí lo angosta dos veces —una por su
-   celda y otra por el contenedor— y parte las columnas de `.columns`, que son
-   celdas de un grid.
-
-   `main` va al 80% sin tope fijo. Antes tenía `max-width: 1120px`, que en una
-   pantalla de 2560 dejaba más de mil píxeles de aire sin usar; con un tope fijo
-   el contenido deja de crecer con la pantalla. El 80% es proporción y no ancho,
-   así que el mismo número sirve para una laptop y para un monitor.
-
-   Abajo de 48rem el 80% se come aire que hace falta y el contenido vuelve a
-   llenar: ahí no hay ancho que repartir. */
-main {
-  width: calc(var(--sys-content-width-factor, 0.8) * 100%);
-  margin: 0 auto;
-  padding: 2rem 1.25rem;
+.main-wrap {
+  min-width: 0;
+  background: var(--bg);
 }
 
-@media (max-width: 48rem) {
-  .shell {
+main {
+  width: min(100%, 1280px);
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 24px;
+  min-width: 0;
+}
+
+@media (max-width: 1012px) {
+  .shell-body {
+    grid-template-columns: 240px minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 980px) {
+  .shell-body {
     grid-template-columns: minmax(0, 1fr);
   }
 
   .sidebar {
     position: static;
-    height: auto;
+    min-height: auto;
     border-right: 0;
-    border-bottom: 0.0625rem solid var(--border);
+    border-bottom: 1px solid var(--border);
   }
 
   main {
-    width: 100%;
-    padding: 1.25rem 0.75rem;
+    padding: 16px;
   }
 }
 
-/* No hay una segunda capa de reglas para este shell, y es a propósito. Hubo una
-   —la sección "refreshed shell" del commit 917f898— que redefinía estos mismos
-   selectores y subía la densidad: `min-height: 2.75rem` en los ítems de
-   navegación (44px contra los 40px de `--sys-control-h`), `main` con
-   `padding: clamp(1.5rem, 3vw, 3rem)` y un ancho de 1440px. Arrastraba además una
-   segunda paleta propia para el sidebar que no venía del sistema visual de Apple.
-
-   Se borró entera, así que las reglas de arriba quedan como única definición del
-   shell. Dos capas para el mismo selector no se resuelven por cuál está más
-   cerca: se resuelve la última en cascada, y por eso la segunda capa servía
-   sólo para pisar a la primera. Si mañana el shell necesita otro ajuste, se
-   cambia la regla de arriba en su lugar. */
+/* ---------------------------------------------------------- aws status */
 
 .aws-session-status {
-  border: 0.0625rem solid var(--border);
-  border-radius: var(--sys-radius-md);
-  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 12px;
   background: var(--sys-surface);
   display: flex;
   flex-direction: column;
-  gap: 0.375rem;
+  gap: 6px;
 }
 
 .aws-session-status__title {
   margin: 0;
-  font-size: var(--text-xxs);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--sys-text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+  line-height: 20px;
 }
 
 .aws-session-status__row {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  font-size: var(--text-sm);
-  font-weight: 600;
-  color: var(--sys-text);
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--text);
 }
 
-/* Tres estados, no dos: verde mientras sobra tiempo, ámbar cuando faltan
-   15 minutos o menos, rojo cuando ya venció. El gris queda para "comprobando",
-   que todavía no es un estado de la sesión. Los colores son tokens para que
-   claro y oscuro resuelvan solos. */
 .aws-session-status__dot {
-  width: 0.5rem;
-  height: 0.5rem;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   background: var(--sys-text-secondary);
-  flex: 0 0 0.5rem;
+  flex: 0 0 8px;
 }
 
 .aws-session-status__dot--ok {
@@ -265,69 +302,17 @@ main {
 
 .aws-session-status__meta {
   margin: 0;
-  font-size: var(--text-xs);
-  color: var(--sys-text-secondary);
-  line-height: 1.4;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.5;
   white-space: pre-line;
+  overflow-wrap: anywhere;
 }
 
 .aws-session-status__action {
-  margin-top: 0.25rem;
+  margin-top: 4px;
   width: 100%;
-  min-height: 2rem;
-  padding: 0 0.625rem;
-  font-size: var(--text-xs);
-}
-
-/* Topbar utilitarios (derecha superior, estilo Bitbucket) */
-.main-wrap {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.topbar {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 0.5rem;
-  padding: 0.5rem 1rem;
-  border-bottom: 0.0625rem solid var(--border);
-  background: var(--sys-bg);
-  position: sticky;
-  top: 0;
-  z-index: 5;
-}
-
-.topbar-spacer { flex: 1; }
-
-.topbar-actions {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-}
-
-.topbar-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2.25rem;
-  height: 2.25rem;
-  border-radius: var(--sys-radius-sm);
-  color: var(--sys-text-secondary);
-  transition: background-color var(--sys-dur-fast) var(--sys-ease), color var(--sys-dur-fast) var(--sys-ease);
-  text-decoration: none;
-}
-.topbar-icon:hover {
-  background: var(--sys-surface);
-  color: var(--sys-text);
-  text-decoration: none;
-}
-.topbar-icon:focus-visible {
-  outline: 0.125rem solid var(--sys-blue);
-  outline-offset: 0.125rem;
-}
-.topbar-icon.active {
-  color: var(--sys-blue);
-  background: var(--sys-selected-bg);
+  min-height: 32px;
+  padding: 5px 12px;
+  font-size: 12px;
 }

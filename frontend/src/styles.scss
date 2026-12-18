@@ -1,6 +1,6 @@
 // ============================================================
-// Horus DevTool — sistema visual claro/oscuro sobre los colores,
-// radios y elevación de sistema de Apple
+// Horus — diseño alineado al sistema visual de GitHub (Primer)
+// Solo diseño: sin cambios de lógica/funcionalidad.
 // ============================================================
 @use '@angular/material' as mat;
 
@@ -14,28 +14,28 @@ html {
         tertiary: mat.$orange-palette,
       ),
       typography: (
-        // SF Pro entra primero por `-apple-system`, que es como el navegador la
-        // resuelve en macOS e iOS. En Windows no existe y la cadena cae en
-        // Segoe UI: la tipografía del sistema operativo del usuario, que es el
-        // mismo criterio que usa el HIG — nunca una fuente incrustada.
         plain-family: (
             -apple-system,
             BlinkMacSystemFont,
-            'SF Pro Text',
             'Segoe UI',
-            system-ui,
-            sans-serif
+            'Noto Sans',
+            Helvetica,
+            Arial,
+            sans-serif,
+            'Apple Color Emoji',
+            'Segoe UI Emoji'
           ),
         brand-family: (
           'ValdemaMedium',
           -apple-system,
           BlinkMacSystemFont,
           'Segoe UI',
-          system-ui,
+          Helvetica,
+          Arial,
           sans-serif
         ),
       ),
-      density: -1,
+      density: 0,
     )
   );
 }
@@ -54,93 +54,89 @@ html {
 :root {
   color-scheme: light;
 
-  /* Escala tipográfica. El cuerpo pasó de 13px a 14px: el contraste entre el
-     texto de lectura y las etiquetas de las secciones es lo que da la
-     jerarquía, y a 13px los dos tamaños quedaban demasiado juntos para
-     distinguir qué manda. */
-  --text-xxs: 0.6875rem;
-  --text-xs: 0.75rem;
-  --text-sm: 0.875rem;
-  --text-md: 0.9375rem;
-  --text-base: 1.0625rem;
-  --text-lg: 1.3125rem;
+  /* Escala tipográfica (GitHub: base 14px, line-height 1.5) */
+  --text-xxs: 0.75rem;   /* 12px */
+  --text-xs: 0.75rem;    /* 12px */
+  --text-sm: 0.875rem;   /* 14px */
+  --text-md: 0.875rem;   /* 14px */
+  --text-base: 1rem;     /* 16px */
+  --text-lg: 1.25rem;    /* 20px */
 
-  /* Paleta clara: los colores de sistema de Apple.
-     https://developer.apple.com/design/human-interface-guidelines/design-principles */
-  --sys-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', system-ui, sans-serif;
-  --sys-mono:
-    ui-monospace, 'SF Mono', SFMono-Regular, Consolas, 'Liberation Mono', Menlo, monospace;
-  --sys-blue: #0071e3;
-  --sys-blue-hover: #0077ed;
-  --sys-blue-on: #ffffff;
+  /* Tipografía */
+  --sys-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji';
+  --sys-mono: ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, 'Liberation Mono', monospace;
+
+  /* Paleta clara — GitHub Primer */
+  --sys-accent: #0969da;
+  --sys-accent-hover: #0860ca;
+  --sys-accent-on: #ffffff;
   --sys-bg: #ffffff;
-  --sys-surface: #f5f5f7;
-  --sys-border: #d2d2d7;
-  --sys-text: #1d1d1f;
-  --sys-text-secondary: #6e6e73;
-  --sys-success: #34c759;
-  --sys-success-text: #248a3d;
-  --sys-success-bg: #e8f8ed;
-  --sys-success-border: #b3e5c4;
-  --sys-warning: #ff9500;
-  --sys-warning-text: #a25400;
-  --sys-warning-bg: #fff4e5;
-  --sys-warning-border: #ffd8a8;
-  --sys-danger: #ff3b30;
-  --sys-danger-text: #b3261e;
-  --sys-danger-bg: #fdecea;
-  --sys-danger-border: #ffb4ab;
-  --sys-code-bg: #f5f5f7;
-  --sys-hover-bg: #fafafa;
-  --sys-selected-bg: #e8f1fd;
+  --sys-surface: #f6f8fa;
+  --sys-border: #d0d7de;
+  --sys-border-muted: #d8dee4;
+  --sys-text: #1f2328;
+  --sys-text-secondary: #656d76;
+  --sys-success: #1a7f37;
+  --sys-success-text: #1a7f37;
+  --sys-success-bg: #dafbe1;
+  --sys-success-border: rgba(74, 194, 107, 0.4);
+  --sys-warning: #9a6700;
+  --sys-warning-text: #9a6700;
+  --sys-warning-bg: #fff8c5;
+  --sys-warning-border: rgba(212, 167, 44, 0.4);
+  --sys-danger: #d1242f;
+  --sys-danger-text: #d1242f;
+  --sys-danger-bg: #ffebe9;
+  --sys-danger-border: rgba(255, 129, 130, 0.4);
+  --sys-code-bg: #f6f8fa;
+  --sys-hover-bg: #f3f4f6;
+  --sys-selected-bg: #ddf4ff;
   --sys-elevated: #ffffff;
 
-  /* Radios. El de 6px que tenía la interfaz era de la paleta BBit, que dibuja
-     esquinas casi rectas porque es una herramienta de densidad. Los tres de acá
-     son la escala de esquinas redondeadas de Apple: 6 / 10 / 14px. */
-  --sys-radius-sm: 0.375rem;
-  --sys-radius-md: 0.625rem;
-  --sys-radius-lg: 0.875rem;
+  /* Botón primario (GitHub green) */
+  --sys-btn-primary-bg: #1f883d;
+  --sys-btn-primary-hover: #1a7f37;
+  --sys-btn-primary-border: rgba(31, 35, 40, 0.15);
+  --sys-btn-primary-text: #ffffff;
+
+  /* Botón default/secundario (GitHub) */
+  --sys-btn-bg: #f6f8fa;
+  --sys-btn-hover: #f3f4f6;
+  --sys-btn-border: #d0d7de;
+  --sys-btn-text: #24292f;
+
+  /* Radios (GitHub: 6px) */
+  --sys-radius-sm: 0.375rem;  /* 6px */
+  --sys-radius-md: 0.375rem;  /* 6px */
+  --sys-radius-lg: 0.375rem;  /* 6px */
   --sys-radius-pill: 999px;
 
-  /* 34px -> 40px. No se llega a los 44px del área táctil táctil de iOS porque
-     esto corre en puntero y con muchos controles por pantalla: 44px duplicaba
-     la altura de cada barra de filtros. 40px conserva el aire de Apple sin
-     regalar espacio de trabajo. */
-  --sys-control-h: 2.5rem;
-  --sys-control-pad-x: 1.125rem;
+  /* Controles (GitHub medium: 32px) */
+  --sys-control-h: 2rem;      /* 32px */
+  --sys-control-pad-x: 0.75rem; /* 12px */
 
-  /* Elevación. Antes no existía una escala: todo era un borde de 1px y sólo el
-     modal tenía sombra, así que los paneles no se separaban del fondo más que
-     por el color. Estos tres niveles son los que usa la UI de Apple para
-     separar un elemento del plano del que está. */
-  --sys-shadow-sm: 0 0.0625rem 0.125rem rgb(0 0 0 / 0.06), 0 0.0625rem 0.0625rem rgb(0 0 0 / 0.04);
-  --sys-shadow-md: 0 0.25rem 0.75rem rgb(0 0 0 / 0.08);
-  --sys-shadow-lg: 0 0.75rem 2rem rgb(0 0 0 / 0.12);
+  /* Sombras sutiles estilo GitHub */
+  --sys-shadow-sm: 0 1px 0 rgba(31, 35, 40, 0.04);
+  --sys-shadow-md: 0 3px 6px rgba(140, 149, 159, 0.15);
+  --sys-shadow-lg: 0 8px 24px rgba(140, 149, 159, 0.2);
 
-  /* Movimiento. La curva y las duraciones salen de las transiciones estándar de
-     Apple: 0.25s para cambios de estado, 0.15s para el hover de un control.
-     Lo que había eran 0.12s con `ease` plano, que se leía como un corte. */
-  --sys-ease: cubic-bezier(0.4, 0, 0.2, 1);
-  --sys-dur-fast: 0.15s;
-  --sys-dur: 0.25s;
+  --sys-ease: cubic-bezier(0.2, 0, 0, 1);
+  --sys-dur-fast: 0.1s;
+  --sys-dur: 0.2s;
 
-  /* Halo del anillo de foco. Va como token y no como `rgb()` en la regla porque
-     el azul de acento no es el mismo en claro (`#0071e3`) que en oscuro
-     (`#0a84ff`): un literal se veía bien en un tema y cortado en el otro. */
-  --sys-focus-ring: rgb(0 113 227 / 0.28);
+  --sys-focus-ring: rgba(9, 105, 218, 0.3);
   --sys-content-width-factor: 0.8;
 
-  /* Alias semánticos para que las plantillas de Horus no dependan del tema */
+  /* Alias semánticos */
   --bg: var(--sys-surface);
   --panel: var(--sys-bg);
   --border: var(--sys-border);
   --text: var(--sys-text);
   --muted: var(--sys-text-secondary);
-  --accent: var(--sys-blue);
-  --accent-hover: var(--sys-blue-hover);
-  --accent-on: var(--sys-blue-on);
-  --accent-2: var(--sys-warning);
+  --accent: var(--sys-accent);
+  --accent-hover: var(--sys-accent-hover);
+  --accent-on: var(--sys-accent-on);
+  --accent-2: #bf8700;
   --ok: var(--sys-success-text);
   --ok-bg: var(--sys-success-bg);
   --warn: var(--sys-warning-text);
@@ -149,28 +145,28 @@ html {
   --err-bg: var(--sys-danger-bg);
   --code-bg: var(--sys-code-bg);
 
-  /* Angular Material también sigue el color-scheme seleccionado. */
-  --mat-sys-primary: var(--sys-blue);
-  --mat-sys-on-primary: var(--sys-blue-on);
+  /* Angular Material */
+  --mat-sys-primary: var(--sys-accent);
+  --mat-sys-on-primary: #ffffff;
   --mat-sys-primary-container: var(--sys-selected-bg);
   --mat-sys-on-primary-container: var(--sys-text);
-  --mat-sys-tertiary: var(--sys-warning);
-  --mat-sys-on-tertiary: var(--sys-warning-text);
+  --mat-sys-tertiary: #bf8700;
+  --mat-sys-on-tertiary: #ffffff;
   --mat-sys-error: var(--sys-danger);
   --mat-sys-on-error: #ffffff;
   --mat-sys-background: var(--sys-surface);
   --mat-sys-on-background: var(--sys-text);
   --mat-sys-surface: var(--sys-bg);
-  --mat-sys-surface-container-low: var(--sys-hover-bg);
-  --mat-sys-surface-container: var(--sys-surface);
-  --mat-sys-surface-container-high: #ebecf0;
-  --mat-sys-surface-container-highest: var(--sys-border);
+  --mat-sys-surface-container-low: #f6f8fa;
+  --mat-sys-surface-container: #f6f8fa;
+  --mat-sys-surface-container-high: #eaeef2;
+  --mat-sys-surface-container-highest: #d0d7de;
   --mat-sys-on-surface: var(--sys-text);
   --mat-sys-on-surface-variant: var(--sys-text-secondary);
-  --mat-sys-outline: #a1a1a6;
+  --mat-sys-outline: #8c959f;
   --mat-sys-outline-variant: var(--sys-border);
-  --mat-sys-on-primary-fixed: var(--sys-blue);
-  --mat-sys-on-tertiary-fixed: var(--sys-warning-text);
+  --mat-sys-on-primary-fixed: var(--sys-accent);
+  --mat-sys-on-tertiary-fixed: #9a6700;
 }
 
 html[data-theme='light'] {
@@ -180,55 +176,60 @@ html[data-theme='light'] {
 html[data-theme='dark'] {
   color-scheme: dark;
 
-  --sys-blue: #0a84ff;
-  --sys-blue-hover: #409cff;
-  --sys-blue-on: #ffffff;
-  /* Negro de sistema para el fondo y gris elevado para las superficies: es la
-     inversión de roles del modo oscuro de Apple. El panel claro sobre fondo
-     oscuro también invierte — `--panel` pasa a ser el gris elevado, no el
-     blanco. */
-  --sys-bg: #1c1c1e;
-  --sys-surface: #000000;
-  --sys-border: #38383a;
-  --sys-text: #f5f5f7;
-  --sys-text-secondary: #a1a1a6;
-  --sys-success: #30d158;
-  --sys-success-text: #30d158;
-  --sys-success-bg: #12351f;
-  --sys-success-border: #1d6b34;
-  --sys-warning: #ff9f0a;
-  --sys-warning-text: #ff9f0a;
-  --sys-warning-bg: #3a2c0d;
-  --sys-warning-border: #7a5a10;
-  --sys-danger: #ff453a;
-  --sys-danger-text: #ff6961;
-  --sys-danger-bg: #3d1614;
-  --sys-danger-border: #8c2820;
-  --sys-code-bg: #1c1c1e;
-  --sys-hover-bg: #2c2c2e;
-  --sys-selected-bg: #102a43;
-  --sys-elevated: #2c2c2e;
+  --sys-accent: #2f81f7;
+  --sys-accent-hover: #4493f8;
+  --sys-accent-on: #ffffff;
+  --sys-bg: #0d1117;
+  --sys-surface: #010409;
+  --sys-border: #30363d;
+  --sys-border-muted: #21262d;
+  --sys-text: #e6edf3;
+  --sys-text-secondary: #848d97;
+  --sys-success: #3fb950;
+  --sys-success-text: #3fb950;
+  --sys-success-bg: rgba(46, 160, 67, 0.15);
+  --sys-success-border: rgba(63, 185, 80, 0.4);
+  --sys-warning: #d29922;
+  --sys-warning-text: #d29922;
+  --sys-warning-bg: rgba(187, 128, 9, 0.15);
+  --sys-warning-border: rgba(210, 153, 34, 0.4);
+  --sys-danger: #f85149;
+  --sys-danger-text: #f85149;
+  --sys-danger-bg: rgba(248, 81, 73, 0.1);
+  --sys-danger-border: rgba(248, 81, 73, 0.4);
+  --sys-code-bg: #161b22;
+  --sys-hover-bg: #161b22;
+  --sys-selected-bg: rgba(56, 139, 253, 0.1);
+  --sys-elevated: #161b22;
 
-  /* Sobre negro, una sombra negra no separa nada: se come el borde y el panel
-     se pega al fondo. Por eso el modo oscuro de Apple separa por luminosidad de
-     superficie, no por sombra, y la sombra queda como un refuerzo flojo. */
-  --sys-shadow-sm: 0 0.0625rem 0.125rem rgb(0 0 0 / 0.4);
-  --sys-shadow-md: 0 0.25rem 0.75rem rgb(0 0 0 / 0.5);
-  --sys-shadow-lg: 0 0.75rem 2rem rgb(0 0 0 / 0.6);
+  --sys-btn-primary-bg: #238636;
+  --sys-btn-primary-hover: #2ea043;
+  --sys-btn-primary-border: rgba(240, 246, 252, 0.1);
+  --sys-btn-primary-text: #ffffff;
 
-  /* El halo del foco necesita más opacidad sobre negro: a 0.28 el azul se
-     confundía con el borde y el anillo desaparecía. */
-  --sys-focus-ring: rgb(10 132 255 / 0.45);
+  --sys-btn-bg: #21262d;
+  --sys-btn-hover: #292e36;
+  --sys-btn-border: #30363d;
+  --sys-btn-text: #c9d1d9;
 
-  --mat-sys-primary-container: #0a84ff;
-  --mat-sys-on-primary-container: #ffffff;
-  --mat-sys-on-tertiary: #000000;
-  --mat-sys-on-error: #000000;
-  --mat-sys-surface-container-high: #2c2c2e;
-  --mat-sys-surface-container-highest: #3a3a3c;
-  --mat-sys-outline: #48484a;
-  --mat-sys-on-primary-fixed: #0a84ff;
-  --mat-sys-on-tertiary-fixed: #ff9f0a;
+  --sys-shadow-sm: 0 0 transparent;
+  --sys-shadow-md: 0 3px 6px #010409;
+  --sys-shadow-lg: 0 8px 24px #010409;
+  --sys-focus-ring: rgba(47, 129, 247, 0.3);
+
+  --mat-sys-primary: var(--sys-accent);
+  --mat-sys-on-primary: #ffffff;
+  --mat-sys-primary-container: #1f3d5c;
+  --mat-sys-on-primary-container: #e6edf3;
+  --mat-sys-tertiary: #d29922;
+  --mat-sys-on-tertiary: #0d1117;
+  --mat-sys-error: var(--sys-danger);
+  --mat-sys-on-error: #0d1117;
+  --mat-sys-surface-container-high: #21262d;
+  --mat-sys-surface-container-highest: #30363d;
+  --mat-sys-outline: #484f58;
+  --mat-sys-on-primary-fixed: var(--sys-accent);
+  --mat-sys-on-tertiary-fixed: #d29922;
 }
 
 * {
@@ -245,18 +246,31 @@ body {
   font-family: var(--sys-sans);
   background: var(--bg);
   color: var(--text);
-  font-size: var(--text-sm);
+  font-size: 14px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  transition:
-    background-color var(--sys-dur) var(--sys-ease),
-    color var(--sys-dur) var(--sys-ease);
 }
 
 // ============================================================
 // Utilidades compartidas (portadas de la web vanilla)
 // ============================================================
+/* Seguridad de layout: sin desbordes en zoom / pantallas chicas */
+html, body { overflow-x: hidden; }
+main, .panel, .card, .form-grid, .actions, .field-row, .read-actions, .pill-controls, .shell-body, .main-wrap {
+  min-width: 0;
+}
+p, li, td, th, h1, h2, h3, h4, span, a, label {
+  overflow-wrap: break-word;
+}
+pre {
+  max-width: 100%;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+table { max-width: 100%; }
+
 a {
   color: var(--accent);
   text-decoration: none;
@@ -272,61 +286,52 @@ button.primary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.5rem;
-  background: var(--accent);
-  border: 0.0625rem solid var(--accent);
-  color: var(--accent-on);
-  border-radius: var(--sys-radius-md);
-  min-height: var(--sys-control-h);
-  padding: 0 var(--sys-control-pad-x);
-  /* 600 y no 700: el peso de un botón de Apple es semibold. A 700 la etiqueta
-     grita y compite con el título del panel que está arriba. */
-  font-weight: 600;
-  font-size: var(--text-sm);
-  line-height: 1.2;
+  gap: 8px;
+  background: var(--sys-btn-primary-bg);
+  border: 1px solid var(--sys-btn-primary-border);
+  color: var(--sys-btn-primary-text);
+  border-radius: 6px;
+  min-height: 32px;
+  padding: 5px 16px;
+  font-weight: 500;
+  font-size: 14px;
+  line-height: 20px;
   text-decoration: none;
   box-shadow: var(--sys-shadow-sm);
-  transition:
-    background-color var(--sys-dur-fast) var(--sys-ease),
-    border-color var(--sys-dur-fast) var(--sys-ease),
-    box-shadow var(--sys-dur-fast) var(--sys-ease),
-    transform var(--sys-dur-fast) var(--sys-ease);
+  cursor: pointer;
+  white-space: normal;
+  transition: background-color 80ms cubic-bezier(0.33, 1, 0.68, 1);
 
   &:hover {
     text-decoration: none;
-    background: var(--accent-hover);
-    border-color: var(--accent-hover);
-    box-shadow: var(--sys-shadow-md);
+    background: var(--sys-btn-primary-hover);
   }
 
-  /* El feedback táctil de Apple no es un cambio de color sino una compresión
-     breve. Sin esto, apretar un botón no produce ninguna señal hasta que la
-     acción completa, que en una migración puede tardar segundos. */
   &:active:not(:disabled) {
-    transform: scale(0.98);
-    box-shadow: none;
+    background: var(--sys-btn-primary-hover);
   }
 }
 
-/* Los títulos de Apple son grandes y con tracking apretado: la jerarquía se
-   construye con el tamaño del título, no con el color del texto. */
+/* Títulos estilo GitHub */
 h1 {
-  font-size: 1.75rem;
-  line-height: 1.2;
-  letter-spacing: -0.015em;
-  margin-bottom: 0.25rem;
+  font-size: 24px;
+  line-height: 1.25;
+  font-weight: 600;
+  margin: 0 0 8px;
 }
 
 h2 {
-  font-size: 1.125rem;
-  line-height: 1.3;
-  letter-spacing: -0.01em;
-  margin-bottom: 0.75rem;
+  font-size: 16px;
+  line-height: 1.5;
+  font-weight: 600;
+  margin: 0 0 8px;
 }
 
 .muted {
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 
 /* `.hint-error` lo usan nueve templates en cinco archivos y hasta ahora no
@@ -749,24 +754,25 @@ h2 {
    se perdía. */
 .panel {
   background: var(--panel);
-  border: 0.0625rem solid var(--border);
-  border-radius: var(--sys-radius-lg);
-  padding: 1.5rem;
-  margin-top: 1.25rem;
-  box-shadow: var(--sys-shadow-sm);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 16px;
+  margin-top: 16px;
+  box-shadow: none;
 }
 
 .form-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(13.125rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13.125rem), 1fr));
   gap: 0.875rem;
   margin-bottom: 1.125rem;
 }
 
 .actions {
   display: flex;
-  gap: 0.625rem;
+  gap: 8px;
   align-items: center;
+  flex-wrap: wrap;
 }
 
 .checkbox-row {
@@ -780,7 +786,7 @@ h2 {
 
 .env-checks {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(14.375rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14.375rem), 1fr));
   gap: 0.5rem;
   margin-top: 0.375rem;
 }
@@ -826,11 +832,11 @@ h2 {
 
 .env-list .env-item {
   width: auto;
-  min-height: var(--sys-control-h);
-  padding: 0 0.875rem;
+  min-height: 32px;
+  padding: 5px 12px;
   border-radius: 0;
   align-items: center;
-  gap: 0.3125rem;
+  gap: 6px;
 }
 
 .env-list .env-text {
@@ -839,8 +845,9 @@ h2 {
 }
 
 .env-list .env-name {
-  font-weight: 600;
-  font-size: var(--text-sm);
+  font-weight: 500;
+  font-size: 14px;
+  line-height: 20px;
 }
 
 /* La metadata (región, profile) se oculta por prolijidad; el rol
@@ -861,9 +868,10 @@ h2 {
 }
 
 .env-list .env-item.selected {
-  background: var(--sys-blue);
-  border-color: var(--sys-blue);
-  color: var(--sys-blue-on);
+  background: var(--sys-selected-bg);
+  border-color: var(--sys-accent);
+  color: var(--sys-accent);
+  font-weight: 600;
 }
 
 /* El grupo de servicios usa las mismas píldoras que los ambientes, y por lo
@@ -871,32 +879,34 @@ h2 {
 .chip {
   display: inline-flex;
   align-items: center;
-  gap: 0.3125rem;
-  min-height: var(--sys-control-h);
-  padding: 0 0.875rem;
-  color: var(--text);
-  background: var(--panel);
-  border: 0.0625rem solid var(--border);
+  gap: 6px;
+  min-height: 32px;
+  padding: 5px 12px;
+  color: var(--sys-btn-text);
+  background: var(--sys-btn-bg);
+  border: 1px solid var(--sys-btn-border);
   border-radius: 0;
-  font-size: var(--text-sm);
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
 
   &:hover:not(:disabled) {
-    border-color: var(--sys-blue-hover);
+    border-color: var(--sys-accent-hover);
     background: var(--sys-hover-bg);
   }
 
   &.selected {
-    background: var(--sys-blue);
-    border-color: var(--sys-blue);
-    color: var(--sys-blue-on);
+    background: var(--sys-selected-bg);
+    border-color: var(--sys-accent);
+    color: var(--sys-accent);
+    font-weight: 600;
   }
 }
 
 /* Grupos de píldoras (Servicios | Ambientes) de los controles de ambiente. */
 .pill-controls {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(13.125rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13.125rem), 1fr));
   gap: 0.875rem;
 }
 
@@ -917,9 +927,10 @@ h2 {
 
 .read-actions {
   display: flex;
-  gap: 0.625rem;
+  gap: 8px;
   align-items: flex-end;
-  margin-top: 0.875rem;
+  margin-top: 14px;
+  flex-wrap: wrap;
 
   button {
     flex: none;
@@ -967,13 +978,13 @@ h2 {
 
   &:hover:not(:disabled) {
     background: var(--sys-hover-bg);
-    border-color: var(--sys-blue-hover);
+    border-color: var(--sys-accent-hover);
   }
 
   &.selected {
-    color: var(--sys-blue);
+    color: var(--sys-accent);
     background: var(--sys-selected-bg);
-    border-color: var(--sys-blue);
+    border-color: var(--sys-accent);
   }
 
   /* Al llegar al límite los no seleccionados se apagan, pero los que ya están
@@ -993,14 +1004,14 @@ h2 {
   border: 0.0625rem solid var(--border);
   border-radius: var(--sys-radius-sm);
   background: var(--sys-elevated);
-  color: var(--sys-blue);
+  color: var(--sys-accent);
   font-size: 0.8125rem;
   font-weight: 700;
   line-height: 1;
 }
 
 .env-item.selected .env-check {
-  border-color: var(--sys-blue);
+  border-color: var(--sys-accent);
 }
 
 .env-text {
@@ -1022,7 +1033,7 @@ h2 {
 }
 
 .env-item.selected .env-meta {
-  color: var(--sys-blue-hover);
+  color: var(--sys-accent-hover);
 }
 
 .env-error {
@@ -1033,9 +1044,9 @@ h2 {
 .env-role {
   flex: none;
   padding: 0.0625rem 0.4375rem;
-  border: 0.0625rem solid var(--sys-blue);
+  border: 0.0625rem solid var(--sys-accent);
   border-radius: var(--sys-radius-pill);
-  color: var(--sys-blue);
+  color: var(--sys-accent);
   font-size: var(--text-xxs);
   font-weight: 700;
   text-transform: uppercase;
@@ -1062,83 +1073,62 @@ h2 {
    ser enfocable y el teclado pierde el control. Por eso va con tamaño de un
    píxel y `opacity: 0`, y el foco visible se dibuja en el label que lo contiene. */
 .radio-row {
-  display: inline-flex;
+  display: flex;
   flex-wrap: wrap;
-  gap: 0;
+  gap: 6px;
   padding-top: 0;
+  align-items: stretch;
 
   label {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     position: relative;
-    min-height: var(--sys-control-h);
+    min-height: 32px;
     margin-bottom: 0;
-    padding: 0 1rem;
-    font-size: var(--text-sm);
-    font-weight: 600;
-    color: var(--text);
-    background: var(--panel);
-    border: 0.0625rem solid var(--border);
-    border-radius: 0;
+    padding: 5px 12px;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 20px;
+    color: var(--sys-btn-text);
+    background: var(--sys-btn-bg);
+    border: 1px solid var(--sys-btn-border);
+    border-radius: 6px;
     cursor: pointer;
     user-select: none;
-  }
-
-  label + label {
-    margin-left: -0.0625rem;
-  }
-
-  label:first-of-type {
-    border-top-left-radius: var(--sys-radius-sm);
-    border-bottom-left-radius: var(--sys-radius-sm);
-  }
-
-  label:last-of-type {
-    border-top-right-radius: var(--sys-radius-sm);
-    border-bottom-right-radius: var(--sys-radius-sm);
-  }
-
-  label {
+    white-space: nowrap;
     transition:
-      background-color var(--sys-dur-fast) var(--sys-ease),
-      border-color var(--sys-dur-fast) var(--sys-ease),
-      color var(--sys-dur-fast) var(--sys-ease);
+      background-color 80ms cubic-bezier(0.33, 1, 0.68, 1),
+      border-color 80ms cubic-bezier(0.33, 1, 0.68, 1);
   }
 
   label:hover:has(input:checked:not(:disabled)) {
-    border-color: var(--sys-blue-hover);
+    border-color: var(--sys-accent-hover);
   }
 
-  /* El segmento activo de Apple no es sólo un relleno de color: además gana
-     peso tipográfico. En 600 y 600 no se distingue cuál está elegido, y en
-     estas barras el activo es la única señal de qué modo corre una migración. */
   label:has(input:checked) {
-    background: var(--sys-blue);
-    border-color: var(--sys-blue);
-    color: var(--sys-blue-on);
-    font-weight: 700;
+    background: var(--sys-selected-bg);
+    border-color: var(--sys-accent);
+    color: var(--sys-accent);
+    font-weight: 600;
+    z-index: 1;
   }
 
-  /* Fallback para las páginas que deshabilitan un radio sin poner opacidad
-     inline. El 0.5 coincide con el `[style.opacity]` que sí usan las páginas que
-     lo pasan inline: donde están los dos, gana el inline y los valores coinciden
-     para que el estado se vea igual en todas. */
   label:has(input:disabled) {
     opacity: 0.5;
     cursor: not-allowed;
   }
 
   label:has(input:focus-visible) {
-    outline: 0.125rem solid var(--sys-blue);
-    outline-offset: 0.125rem;
+    outline: 2px solid var(--sys-accent);
+    outline-offset: -2px;
     z-index: 1;
   }
 
   input[type='radio'] {
     position: absolute;
-    width: 0.0625rem;
-    height: 0.0625rem;
+    width: 1px;
+    height: 1px;
     opacity: 0;
     pointer-events: none;
   }
@@ -1156,12 +1146,9 @@ label.chk {
 
 .columns {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.875rem;
-
-  @media (max-width: 47.5rem) {
-    grid-template-columns: 1fr;
-  }
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+  gap: 16px;
+  align-items: start;
 }
 
 .script-block {
@@ -1213,30 +1200,21 @@ pre {
 
 .card {
   background: var(--panel);
-  border: 0.0625rem solid var(--border);
-  border-radius: var(--sys-radius-lg);
-  padding: 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 16px;
   display: block;
   color: var(--text);
-  box-shadow: var(--sys-shadow-sm);
-  transition:
-    border-color var(--sys-dur-fast) var(--sys-ease),
-    background-color var(--sys-dur-fast) var(--sys-ease),
-    box-shadow var(--sys-dur-fast) var(--sys-ease),
-    transform var(--sys-dur-fast) var(--sys-ease);
+  box-shadow: none;
+  transition: border-color 80ms cubic-bezier(0.33, 1, 0.68, 1);
 
-  /* La tarjeta se levanta al pasar por encima, no sólo cambia de color: es la
-     señal de que es un destino y de que el click va a pasar algo. */
   &:hover {
-    border-color: var(--accent);
-    background: var(--sys-hover-bg);
-    box-shadow: var(--sys-shadow-md);
-    transform: translateY(-0.0625rem);
+    border-color: #8c959f;
     text-decoration: none;
   }
 
   h2 {
-    color: var(--accent);
+    color: var(--text);
   }
 
   p {
@@ -1295,15 +1273,17 @@ input[type='number'],
 input:not([type]),
 textarea {
   width: 100%;
-  background: var(--sys-elevated);
+  background: var(--sys-bg);
   color: var(--text);
-  border: 0.0625rem solid var(--border);
-  border-radius: var(--sys-radius-md);
-  padding: 0.625rem 0.75rem;
-  font-size: var(--text-md);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 5px 12px;
+  font-size: 14px;
+  line-height: 20px;
+  min-height: 32px;
   transition:
-    border-color var(--sys-dur-fast) var(--sys-ease),
-    box-shadow var(--sys-dur-fast) var(--sys-ease);
+    border-color 80ms cubic-bezier(0.33, 1, 0.68, 1),
+    box-shadow 80ms cubic-bezier(0.33, 1, 0.68, 1);
 }
 
 textarea {
@@ -1366,39 +1346,49 @@ a:focus-visible {
 }
 
 button {
-  background: var(--accent);
-  color: var(--accent-on);
-  font-weight: 600;
-  border: 0.0625rem solid var(--accent);
-  border-radius: var(--sys-radius-md);
-  min-height: var(--sys-control-h);
-  padding: 0 var(--sys-control-pad-x);
-  font-size: var(--text-sm);
-  line-height: 1.2;
+  background: var(--sys-btn-primary-bg);
+  color: var(--sys-btn-primary-text);
+  font-weight: 500;
+  border: 1px solid var(--sys-btn-primary-border);
+  border-radius: 6px;
+  min-height: 32px;
+  padding: 5px 16px;
+  font-size: 14px;
+  line-height: 20px;
   cursor: pointer;
+  white-space: normal;
+  box-shadow: var(--sys-shadow-sm);
   transition:
-    background-color var(--sys-dur-fast) var(--sys-ease),
-    border-color var(--sys-dur-fast) var(--sys-ease),
-    box-shadow var(--sys-dur-fast) var(--sys-ease),
-    transform var(--sys-dur-fast) var(--sys-ease);
+    background-color 80ms cubic-bezier(0.33, 1, 0.68, 1),
+    border-color 80ms cubic-bezier(0.33, 1, 0.68, 1);
 
   &:hover:not(:disabled) {
-    background: var(--accent-hover);
-    border-color: var(--accent-hover);
+    background: var(--sys-btn-primary-hover);
   }
 
   &:active:not(:disabled) {
-    transform: scale(0.98);
+    background: var(--sys-btn-primary-hover);
+  }
+
+  &.primary {
+    background: var(--sys-btn-primary-bg);
+    color: var(--sys-btn-primary-text);
+    border-color: var(--sys-btn-primary-border);
+
+    &:hover:not(:disabled) {
+      background: var(--sys-btn-primary-hover);
+    }
   }
 
   &.secondary {
-    background: var(--sys-elevated);
-    color: var(--accent);
-    border: 0.0625rem solid var(--accent);
-    box-shadow: none;
+    background: var(--sys-btn-bg);
+    color: var(--sys-btn-text);
+    border: 1px solid var(--sys-btn-border);
+    box-shadow: var(--sys-shadow-sm);
 
     &:hover:not(:disabled) {
-      background: var(--sys-selected-bg);
+      background: var(--sys-btn-hover);
+      border-color: var(--sys-outline);
     }
   }
 
@@ -1408,28 +1398,22 @@ button {
   }
 }
 
-/* Botón secundario. Vive fuera del bloque `button` a propósito: anidado adentro
-   no se podía estilar por separado, y el panel de Compilar necesita
-   diferenciar la acción principal de las dos que la acompañan. Sale después, así
-   que le gana al `button` base en orden de cascada. */
+/* Botón secundario (GitHub default). */
 .secondary {
-  background: var(--sys-elevated);
-  color: var(--accent);
-  border: 0.0625rem solid var(--accent);
-  box-shadow: none;
+  background: var(--sys-btn-bg);
+  color: var(--sys-btn-text);
+  border: 1px solid var(--sys-btn-border);
+  border-radius: 6px;
+  box-shadow: var(--sys-shadow-sm);
 
   &:hover:not(:disabled) {
-    background: var(--sys-selected-bg);
-    border-color: var(--accent);
+    background: var(--sys-btn-hover);
+    border-color: var(--sys-outline);
   }
 
-  /* El secundario tiene borde de acento, así que el anillo de acento se
-     fundiría con el del foco y no se distinguiría dónde está el control. El
-     `outline` vuelve para estos: acá el borde ya marca el límite y el anillo
-     sólo tiene que marcar el foco. */
   &:focus-visible {
-    outline: 0.125rem solid var(--accent);
-    outline-offset: 0.125rem;
+    outline: 2px solid var(--sys-accent);
+    outline-offset: -2px;
     box-shadow: none;
   }
 }
@@ -1438,12 +1422,15 @@ button {
 // Badges de estado
 // ============================================================
 .badge {
-  display: inline-block;
-  padding: 0.125rem 0.5rem;
-  border-radius: var(--sys-radius-sm);
-  font-size: 0.75rem;
-  font-weight: 700;
-  border: 0.0625rem solid;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 7px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+  border: 1px solid transparent;
+  white-space: nowrap;
 
   &.equal,
   &.none {
@@ -1485,26 +1472,25 @@ button {
 table {
   width: 100%;
   border-collapse: collapse;
-  margin-top: 0.5rem;
-  font-size: 0.8125rem;
+  margin-top: 8px;
+  font-size: 14px;
+  line-height: 1.5;
 }
 
 th,
 td {
   text-align: left;
-  padding: 0.625rem 0.75rem;
-  border-bottom: 0.0625rem solid var(--border);
+  padding: 8px 16px;
+  border: 1px solid var(--border);
   vertical-align: top;
-  font-size: 0.9rem;
+  font-size: 14px;
 }
 
 th {
   background: var(--sys-surface);
-  color: var(--muted);
-  font-weight: 700;
-  font-size: 0.6875rem;
-  letter-spacing: 0.025em;
-  text-transform: uppercase;
+  color: var(--text);
+  font-weight: 600;
+  font-size: 14px;
 }
 
 tbody tr:hover {
@@ -2336,17 +2322,20 @@ details {
 /* La fila de agregar puerto: input angosto + botones de la altura de control. */
 .add-form {
   display: flex;
-  gap: 0.5rem;
+  gap: 8px;
   align-items: center;
-  margin-top: 0.75rem;
-  padding-top: 0.75rem;
-  border-top: 0.0625rem solid var(--border);
+  flex-wrap: wrap;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
 }
 
 .add-form__input {
-  width: 8rem;
+  width: 18ch;
+  min-width: 14ch;
+  max-width: 24ch;
   font-family: var(--sys-mono);
-  min-height: var(--sys-control-h);
+  min-height: 32px;
 }
 
 .add-form__input[aria-invalid='true'] {

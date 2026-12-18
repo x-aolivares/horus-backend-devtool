@@ -9,8 +9,10 @@
       [value]="env()"
       (change)="env.set($any($event.target).value)"
     >
-      @for (e of envList().length ? envList() : [{ env: env() }]; track e.env) {
+      @for (e of envList(); track e.env) {
         <option [value]="e.env">{{ e.env }}</option>
+      } @empty {
+        <option value="" disabled selected>Sin ambientes configurados</option>
       }
     </select>
   </div>
@@ -154,16 +156,16 @@
     <input
       #newPort
       class="add-form__input"
-      type="number"
-      min="1"
-      max="65535"
-      placeholder="puerto"
-      aria-label="Puerto a agregar al catálogo"
+      type="text"
+      inputmode="numeric"
+      placeholder="Puertos (ej. 8080 9090)"
+      aria-label="Puertos a agregar al catálogo"
       aria-describedby="wf-add-err"
       [attr.aria-invalid]="!!addPortError()"
       [value]="addPortValue()"
       (input)="addPortValue.set($any($event.target).value)"
       (keydown)="onAddPortKey($event)"
+      autocomplete="off"
     />
     <button type="button" class="secondary" (click)="addPort()" [disabled]="busy()">Agregar</button>
     <button

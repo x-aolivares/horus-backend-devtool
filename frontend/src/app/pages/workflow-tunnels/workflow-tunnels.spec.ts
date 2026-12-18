@@ -551,7 +551,7 @@ describe('WorkflowTunnelsPage', () => {
       comp.addPortValue.set('  ');
       await comp.addPort();
 
-      expect(comp.addPortError()).toBe('Falta el número de puerto.');
+      expect(comp.addPortError()).toBe('Ingresá uno o más puertos.');
     });
 
     it('el contador distingue puertos de puertos con nombre', async () => {

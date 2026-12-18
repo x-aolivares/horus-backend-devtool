@@ -95,20 +95,51 @@ export class WorkflowTunnelsPage extends WorkflowSectionPage {
     const raw = this.addPortValue().trim();
     this.addPortError.set('');
     if (!raw) {
-      this.addPortError.set('Falta el número de puerto.');
+      this.addPortError.set('Ingresá uno o más puertos.');
       return;
     }
-    const port = Number(raw);
-    if (!Number.isInteger(port) || port < 1 || port > 65535) {
-      this.addPortError.set('Tiene que ser un puerto entre 1 y 65535.');
+
+    const tokens = raw.split(/[\s,;]+/).filter(Boolean);
+    const ports: number[] = [];
+    const invalid: string[] = [];
+    const seen = new Set<number>();
+
+    for (const token of tokens) {
+      const port = Number(token);
+      if (!/^\d+$/.test(token) || !Number.isInteger(port) || port < 1 || port > 65535) {
+        invalid.push(token);
+        continue;
+      }
+      if (!seen.has(port)) {
+        seen.add(port);
+        ports.push(port);
+      }
+    }
+
+    if (invalid.length) {
+      this.addPortError.set(`Puerto inválido: ${invalid.join(', ')}. Usá números entre 1 y 65535.`);
       return;
     }
-    try {
-      await this.workflow.addPort(port, '', this.cluster());
-      this.addPortValue.set('');
-    } catch (err) {
-      this.addPortError.set(toApiError(err).message);
+    if (!ports.length) {
+      this.addPortError.set('Ingresá uno o más puertos.');
+      return;
     }
+
+    const errors: string[] = [];
+    for (const port of ports) {
+      try {
+        await this.workflow.addPort(port, '', this.cluster());
+      } catch (err) {
+        errors.push(`${port}: ${toApiError(err).message}`);
+      }
+    }
+
+    if (errors.length) {
+      this.addPortError.set(errors.join(' · '));
+      return;
+    }
+
+    this.addPortValue.set('');
   }
 
   onAddPortKey(event: Event): void {

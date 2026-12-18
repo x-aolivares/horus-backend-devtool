@@ -36,14 +36,14 @@ describe('App', () => {
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('.brand')?.textContent).toContain('Horus DevTool');
+    expect(compiled.querySelector('.gh-brand__name')?.textContent).toContain('Horus');
   });
 
   it('exposes an accessible control to switch theme modes', () => {
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
     const compiled = fixture.nativeElement as HTMLElement;
-    const toggle = compiled.querySelector<HTMLButtonElement>('.theme-toggle');
+    const toggle = compiled.querySelector<HTMLButtonElement>('button[aria-label="Alternar modo oscuro"]');
 
     expect(toggle?.getAttribute('aria-label')).toBe('Alternar modo oscuro');
     expect(toggle?.getAttribute('aria-pressed')).toBe('false');
@@ -52,7 +52,6 @@ describe('App', () => {
     fixture.detectChanges();
 
     expect(toggle?.getAttribute('aria-pressed')).toBe('true');
-    expect(toggle?.textContent).toContain('Modo claro');
   });
 
   it('groups the navigation under one heading per section', async () => {
