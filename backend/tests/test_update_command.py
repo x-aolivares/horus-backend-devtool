@@ -92,3 +92,35 @@ def test_update_packaged_reinstalls_from_github_without_pull(monkeypatch, capsys
     assert any("git+https://github.com/x-aolivares/horus-devtool.git@master" in part for part in pip_call)
     assert not any(cmd[:2] == ["git", "pull"] for cmd in calls)
     assert "Update complete" in capsys.readouterr().out
+
+
+def test_update_windows_exe_auto_backgrounds(monkeypatch, tmp_path, capsys):
+    """En Windows, ejecutado como .exe, se auto-delega a background (libera lock)."""
+    monkeypatch.delenv("HORUS_UPDATE_INNER", raising=False)
+    monkeypatch.setattr(sys, "platform", "win32")
+    monkeypatch.setattr(sys, "argv", ["C:/Users/a/.odin/tools/python/Scripts/horus.exe", "update"])
+    monkeypatch.setattr(cli.Path, "home", staticmethod(lambda: tmp_path))
+
+    popen_calls = []
+
+    class FakePopen:
+        def __init__(self, cmd, **kw):
+            popen_calls.append((cmd, kw))
+
+    monkeypatch.setattr(cli.subprocess, "Popen", FakePopen)
+    monkeypatch.setattr(cli.subprocess, "run", lambda *a, **k: (_ for _ in ()).throw(AssertionError("no debe correr pip en foreground")))
+    monkeypatch.setattr(
+        "horus_library.adapters.processes.detached_popen_kwargs",
+        lambda: {"creationflags": 0},
+    )
+
+    cli.update()
+
+    assert len(popen_calls) == 1
+    cmd, kw = popen_calls[0]
+    assert cmd[:3] == [sys.executable, "-m", "horus_cli.cli"]
+    assert "update" in cmd
+    assert kw["env"]["HORUS_UPDATE_INNER"] == "1"
+    out = capsys.readouterr().out
+    assert "segundo plano" in out.lower()
+    assert "horus.exe" in out.lower()

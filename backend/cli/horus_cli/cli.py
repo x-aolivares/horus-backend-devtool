@@ -920,9 +920,12 @@ def update(
     info("=== Horus Update ===")
     print()
 
-    # En Windows el horus.exe en ejecución puede bloquear su reemplazo
-    # (WinError 32). Si pasa, usar --background o el instalador.
-    if background and os.environ.get("HORUS_UPDATE_INNER") != "1":
+    # En Windows el horus.exe en ejecución bloquea su reemplazo
+    # (WinError 32). Si el entrypoint es el .exe, delegamos a un proceso
+    # python.exe en segundo plano para liberar el lock antes de reinstalar.
+    background_requested = background is True
+    running_as_exe = sys.platform == "win32" and sys.argv[0].lower().endswith(".exe")
+    if (background_requested or running_as_exe) and os.environ.get("HORUS_UPDATE_INNER") != "1":
         log_dir = Path.home() / ".horus"
         log_dir.mkdir(parents=True, exist_ok=True)
         log = log_dir / "update.log"
@@ -943,7 +946,8 @@ def update(
                 close_fds=True,
                 **detached_popen_kwargs(),
             )
-        success(f"  Actualizando en segundo plano (log: {log})")
+        reason = " (Windows: libera el lock de horus.exe)" if running_as_exe and not background_requested else ""
+        success(f"  Actualizando en segundo plano{reason} (log: {log})")
         info("  En unos segundos: horus version")
         return
 
@@ -971,7 +975,13 @@ def update(
                 capture_output=True, text=True, check=False,
             )
         if install.returncode != 0:
-            die(f"  Reinstall failed: {install.stderr.strip()}")
+            err = install.stderr.strip()
+            if sys.platform == "win32" and ("WinError 32" in err or "used by another process" in err.lower() or "utilizado por otro proceso" in err.lower()):
+                die(
+                    f"  Reinstall failed: {err}\n"
+                    "  Hint: el ejecutable de horus está bloqueado. Reintenta con: horus update --background"
+                )
+            die(f"  Reinstall failed: {err}")
     else:
         url = os.environ.get(
             "HORUS_GIT_URL",
@@ -984,7 +994,15 @@ def update(
             capture_output=True, text=True, check=False,
         )
         if install.returncode != 0:
-            die(f"  Reinstall failed: {install.stderr.strip()}")
+            err = install.stderr.strip()
+            if sys.platform == "win32" and ("WinError 32" in err or "used by another process" in err.lower() or "utilizado por otro proceso" in err.lower()):
+                die(
+                    f"  Reinstall failed: {err}\n"
+                    "  Hint: el ejecutable de horus está bloqueado. Cierra otras instancias y reintenta, "
+                    "o ejecuta directamente:\n"
+                    f"  {sys.executable} -m pip install --force-reinstall \"{url}\""
+                )
+            die(f"  Reinstall failed: {err}")
 
     print()
     success("Update complete")
