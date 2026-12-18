@@ -5,14 +5,14 @@ conexión a bases de datos Aurora, Kafka local y más.
 
 ## Instalación (bootstrap)
 
-Instala/clona el proyecto y deja listo el toolchain completo (idempotente). Requiere **Git** y, en Windows, **Git Bash** (o MSYS2/UCRT64).
+Deja listo el toolchain completo y el comando `horus` (idempotente). Requiere **Git** y, en Windows, **Git Bash** (o MSYS2/UCRT64). Hay dos modos:
 
 ```bash
 bash <(curl -fsSL --ssl-no-revoke https://raw.githubusercontent.com/x-aolivares/horus-devtool/master/install.sh)
 ```
 
-- Si lo ejecutás desde una carpeta (ej. `C:/Development/tools`) clona el repo ahí (`./horus-devtool`) e instala.
-- Si lo ejecutás dentro de un repo ya clonado, no clona nada: solo instala/actualiza.
+- **Modo empaquetado (uso diario):** el one-liner de arriba no clona nada — pip instala el comando `horus` desde GitHub `@master` en el Python de Odín, y la web Angular viaja dentro del paquete (`horus_api/static`). Para actualizar: `horus update`.
+- **Modo desarrollo:** si lo ejecutás dentro de un repo ya clonado (`bash install.sh`), instala en modo editable desde ese clon (front con `npm install` como hasta ahora).
 - `curl ... | bash` también funciona, pero no puede recargar la shell actual automáticamente (luego hacé `source ~/.bashrc`).
 
 ## Desinstalación
@@ -21,22 +21,23 @@ bash <(curl -fsSL --ssl-no-revoke https://raw.githubusercontent.com/x-aolivares/
 bash <(curl -fsSL --ssl-no-revoke https://raw.githubusercontent.com/x-aolivares/horus-devtool/master/uninstall.sh)
 ```
 
-- Si lo ejecutás desde fuera del repo, desinstala todo y elimina el repo clonado en esa ruta.
+- Si lo ejecutás desde fuera del repo, desinstala todo y elimina el repo clonado en esa ruta si existe (en modo empaquetado no hay clon: solo se desinstala el comando).
 - Si lo ejecutás dentro del repo (`bash uninstall.sh`), desinstala todo lo gestionado pero **no elimina el código fuente** (para poder reinstalar sin volver a GitHub).
+- Orden de baja recomendado: **Ares/Horus primero, Odín al final** (Horus/Ares liberan su consumidor en Odín; el GC borra cada dependencia cuando queda sin consumidores).
 
 ## Qué instala el bootstrap
 
-`install.sh` garantiza el toolchain (versiones definidas en `backend/config/env.base`: `PYTHON_VERSION`, `NODE_VERSION`, `NPM_VERSION`, `ANGULAR_CLI_VERSION`; Maven lo versiona Odin en su `toolchain.env`) y deja `horus` y las herramientas instaladas listos en el PATH (sesión + `~/.bashrc`). Todo se instala a nivel usuario (sin admin): lo compartido vía Odin en `~/.odin/tools` y lo propio de Horus en `~/.horus/tools`:
+`install.sh` garantiza el toolchain vía **Odin** (versiones definidas en `backend/config/env.base`: `PYTHON_VERSION`, `NODE_VERSION`, `NPM_VERSION`, `ANGULAR_CLI_VERSION`; Maven lo versiona Odin en su `toolchain.env`) y deja `horus` y las herramientas listos en el PATH. Odín es la única verdad de dependencias: persiste el PATH de sus runtimes en Git Bash **y** en el PATH de Usuario de Windows (PowerShell/apps); Horus no persiste PATH de Odín por su cuenta. Todo se instala a nivel usuario (sin admin): lo compartido vía Odin en `~/.odin/tools` y lo propio de Horus en `~/.horus/tools`:
 
-1. **Python** — versión requerida, en `~/.horus/tools/python`.
-2. **Node + npm** — versión requerida, en `~/.horus/tools/node`.
-3. **Angular CLI** — versión alineada al proyecto.
-4. **Maven** — instalado por Odin (capacidad `maven`) en `~/.odin/tools/maven`, con `mvn` en el PATH y `MAVEN_HOME` exportado; la versión objetivo es la del `toolchain.env` de Odin.
-5. **AWS CLI** — `awscli` (Python, user-level) si falta.
-6. **Session Manager Plugin** — en `~/.horus/tools` (user-level) si falta.
-7. **Backend** — `python -m pip install -e .` (instala el comando `horus`).
+1. **Python** — versión requerida, instalado por Odin en `~/.odin/tools/python`.
+2. **Node + npm** — versión requerida, instalado por Odin en `~/.odin/tools/node`.
+3. **Angular CLI** — versión alineada al proyecto, vía Odin (`angular`).
+4. **Maven** — instalado por Odin (capacidad `maven`) en `~/.odin/tools/maven`, con `mvn` en el PATH y `MAVEN_HOME` exportado (Git Bash + variable de Usuario de Windows); la versión objetivo es la del `toolchain.env` de Odin.
+5. **AWS CLI** — `awscli` (Python, vía Odin) si falta.
+6. **Session Manager Plugin** — instalado por Odin en `~/.odin/tools/session-manager-plugin` si falta.
+7. **Backend** — el comando `horus`: editable desde el clon (`pip install -e .`) o empaquetado desde GitHub (one-liner). El front Angular compilado viaja dentro del paquete (`backend/api/horus_api/static/`): para actualizarlo, `cd frontend && npm run build` y copiar `dist/browser/` ahí en el mismo commit.
 8. **Kafka** — server + Kafdrop UI en `~/.odin/tools/kafka` (instalado por Odin); las configs del proyecto quedan en `devkit/kafka/config`.
-9. **Config** — valida/crea archivos de entorno (`env.base`, etc.) y la integración de shell.
+9. **Config** — solo la integración de shell (`horus setup`); los archivos `env.*` no se solicitan ni se crean automáticamente.
 
 > **Nota:** Kafka (server y Kafdrop UI) requiere **Java 25+**. `install.sh` (vía Odin) lo instala automáticamente (Temurin) en `~/.odin/tools/java` si no hay `java` en el PATH.
 
@@ -87,7 +88,7 @@ odin open horus           # ir al repo de Horus (vía Odín)
 Después de cada cambio/commit:
 
 ```bash
-horus update              # git pull + pip install -e .
+horus update              # empaquetado: pip desde GitHub @master · editable: git pull + pip install -e .
 ```
 
 ## Comandos
