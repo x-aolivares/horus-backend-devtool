@@ -920,12 +920,13 @@ def update(
     info("=== Horus Update ===")
     print()
 
-    # En Windows el horus.exe en ejecución bloquea su reemplazo
-    # (WinError 32). Si el entrypoint es el .exe, delegamos a un proceso
-    # python.exe en segundo plano para liberar el lock antes de reinstalar.
+    # En Windows el ejecutable de horus bloquea su reemplazo (WinError 32).
+    # Si el entrypoint es un shim (horus/horus.exe, no `python -m ...`),
+    # delegamos a un proceso python.exe en segundo plano para liberar el lock.
     background_requested = background is True
-    running_as_exe = sys.platform == "win32" and sys.argv[0].lower().endswith(".exe")
-    if (background_requested or running_as_exe) and os.environ.get("HORUS_UPDATE_INNER") != "1":
+    argv0 = (sys.argv[0] or "").lower()
+    running_as_windows_entrypoint = sys.platform == "win32" and not argv0.endswith(".py")
+    if (background_requested or running_as_windows_entrypoint) and os.environ.get("HORUS_UPDATE_INNER") != "1":
         log_dir = Path.home() / ".horus"
         log_dir.mkdir(parents=True, exist_ok=True)
         log = log_dir / "update.log"
@@ -946,7 +947,7 @@ def update(
                 close_fds=True,
                 **detached_popen_kwargs(),
             )
-        reason = " (Windows: libera el lock de horus.exe)" if running_as_exe and not background_requested else ""
+        reason = " (Windows: libera el lock de horus.exe)" if running_as_windows_entrypoint and not background_requested else ""
         success(f"  Actualizando en segundo plano{reason} (log: {log})")
         info("  En unos segundos: horus version")
         return

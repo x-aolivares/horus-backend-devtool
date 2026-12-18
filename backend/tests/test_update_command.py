@@ -124,3 +124,29 @@ def test_update_windows_exe_auto_backgrounds(monkeypatch, tmp_path, capsys):
     out = capsys.readouterr().out
     assert "segundo plano" in out.lower()
     assert "horus.exe" in out.lower()
+
+
+def test_update_windows_msys_shim_auto_backgrounds(monkeypatch, tmp_path, capsys):
+    """En Windows/MSYS2 el shim puede llamarse 'horus' (sin .exe): también debe delegar."""
+    monkeypatch.delenv("HORUS_UPDATE_INNER", raising=False)
+    monkeypatch.setattr(sys, "platform", "win32")
+    monkeypatch.setattr(sys, "argv", ["/c/Users/a/.odin/tools/python/Scripts/horus", "update"])
+    monkeypatch.setattr(cli.Path, "home", staticmethod(lambda: tmp_path))
+
+    popen_calls = []
+
+    class FakePopen:
+        def __init__(self, cmd, **kw):
+            popen_calls.append((cmd, kw))
+
+    monkeypatch.setattr(cli.subprocess, "Popen", FakePopen)
+    monkeypatch.setattr(cli.subprocess, "run", lambda *a, **k: (_ for _ in ()).throw(AssertionError("no debe correr pip en foreground")))
+    monkeypatch.setattr(
+        "horus_library.adapters.processes.detached_popen_kwargs",
+        lambda: {"creationflags": 0},
+    )
+
+    cli.update()
+
+    assert len(popen_calls) == 1
+    assert popen_calls[0][1]["env"]["HORUS_UPDATE_INNER"] == "1"
