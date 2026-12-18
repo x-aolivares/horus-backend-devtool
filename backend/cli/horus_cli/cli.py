@@ -899,7 +899,13 @@ def _editable_project_root() -> Path | None:
 
 
 @app.command()
-def update():
+def update(
+    no_deps: bool = typer.Option(
+        False,
+        "--no-deps",
+        help="Solo código de Horus (sin reinstalar dependencias). Úsalo cuando no cambiaron dependencias.",
+    ),
+):
     """Update the horus command.
 
     Modo empaquetado (one-liner, sin clon): pip reinstala desde GitHub
@@ -921,9 +927,12 @@ def update():
         # escribirlos acá — el test de open_url_detached lo hace cumplir.
         from horus_library.adapters.processes import detached_popen_kwargs
 
+        cmd = [sys.executable, "-m", "horus_cli.cli", "update"]
+        if no_deps:
+            cmd.append("--no-deps")
         with open(log, "w", encoding="utf-8") as lf:
             subprocess.Popen(
-                [sys.executable, "-m", "horus_cli.cli", "update"],
+                cmd,
                 stdout=lf,
                 stderr=subprocess.STDOUT,
                 env=env,
@@ -936,6 +945,7 @@ def update():
 
     idx = _pip_index_args()
     project_root = _editable_project_root()
+    dep_args = ["--no-deps"] if no_deps else []
     if project_root is not None:
         info("1/2 Pulling latest code (modo desarrollo, editable)...")
         pull = subprocess.run(
@@ -948,12 +958,12 @@ def update():
         print()
         info("2/2 Reinstalling package (pip install -e .)...")
         install = subprocess.run(
-            [sys.executable, "-m", "pip", "install", "-e", str(project_root), *idx, "--no-build-isolation"],
+            [sys.executable, "-m", "pip", "install", "-e", str(project_root), *idx, "--no-build-isolation", *dep_args],
             capture_output=True, text=True, check=False,
         )
         if install.returncode != 0:
             install = subprocess.run(
-                [sys.executable, "-m", "pip", "install", "-e", str(project_root), *idx],
+                [sys.executable, "-m", "pip", "install", "-e", str(project_root), *idx, *dep_args],
                 capture_output=True, text=True, check=False,
             )
         if install.returncode != 0:
@@ -963,9 +973,10 @@ def update():
             "HORUS_GIT_URL",
             "git+https://github.com/x-aolivares/horus-devtool.git@master",
         )
-        info("Modo empaquetado: reinstalando desde GitHub @master (sin clon)...")
+        mode = "solo código (--no-deps)" if no_deps else "código + dependencias"
+        info(f"Modo empaquetado: reinstalando desde GitHub @master ({mode}, sin clon)...")
         install = subprocess.run(
-            [sys.executable, "-m", "pip", "install", "--force-reinstall", "--upgrade", "--no-cache-dir", url, *idx],
+            [sys.executable, "-m", "pip", "install", "--force-reinstall", "--upgrade", "--no-cache-dir", *dep_args, url, *idx],
             capture_output=True, text=True, check=False,
         )
         if install.returncode != 0:
