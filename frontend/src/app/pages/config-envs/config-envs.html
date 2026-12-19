@@ -10,6 +10,13 @@
 @if (error(); as err) {
   <div class="error-box">{{ err }}</div>
 }
+@if (warnings().length > 0) {
+  <div class="error-box">
+    @for (w of warnings(); track w) {
+      <div>{{ w }}</div>
+    }
+  </div>
+}
 
 @if (editing()) {
   <section class="panel editor-panel">
@@ -20,15 +27,25 @@
 
     <label class="field">
       <span class="field-label">Nombre del ambiente</span>
-      <input
-        class="input"
-        type="text"
-        [value]="envName()"
-        (input)="envName.set($any($event.target).value)"
-        [disabled]="!isNew() || busy()"
-        placeholder="ej. qa, uat, local"
-        spellcheck="false"
-      />
+      @if (isNew()) {
+        <input
+          class="input"
+          type="text"
+          [value]="derivedName()"
+          disabled
+          placeholder="Se toma de AWS_ENVIRONMENT"
+          spellcheck="false"
+        />
+        <span class="muted">Se toma automáticamente de <code>AWS_ENVIRONMENT</code> en el contenido.</span>
+      } @else {
+        <input
+          class="input"
+          type="text"
+          [value]="envName()"
+          disabled
+          spellcheck="false"
+        />
+      }
     </label>
 
     <label class="field">
