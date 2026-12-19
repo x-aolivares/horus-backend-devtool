@@ -1,0 +1,21 @@
+name: Notify Desktop Release
+
+on:
+  push:
+    tags:
+      - 'prod-*'
+
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Dispatch desktop release
+        env:
+          GH_TOKEN: ${{ secrets.REPO_TOKEN }}
+        run: |
+          curl -sS -X POST \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            https://api.github.com/repos/x-aolivares/horus-desktop-devtool/dispatches \
+            -d "{\"event_type\":\"backend_release\",\"client_payload\":{\"source\":\"backend\",\"ref\":\"${GITHUB_REF_NAME}\",\"sha\":\"${GITHUB_SHA}\"}}"
