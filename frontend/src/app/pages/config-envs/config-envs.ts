@@ -181,7 +181,7 @@ export class ConfigEnvsPage {
       const line = raw.trim();
       if (!line || line.startsWith('#')) continue;
       const m = line.match(/^([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/);
-      if (m) out[m[1]] = m[2].trim();
+      if (m?.[1] !== undefined) out[m[1]] = (m[2] ?? '').trim();
     }
     return out;
   }
