@@ -4,7 +4,7 @@
   title="Configuración base"
   description="Archivo compartido env.base. Sus valores aplican a todos los ambientes."
 >
-  @if (exists() === false) {
+  @if (exists() !== true && !editing()) {
     <button type="button" (click)="create()" [disabled]="busy() || loading()">Crear env.base</button>
   }
 </app-page-header>
