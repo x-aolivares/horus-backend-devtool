@@ -327,12 +327,29 @@ def _write_temp_proxy(frontend: Path, target: str) -> Path:
     return tmp
 
 
+def _resolve_frontend_source() -> Path | None:
+    """Resuelve fuente frontend desacoplada (horus-frontend-devtool)."""
+    env = os.environ.get("HORUS_FRONTEND_DIR")
+    candidates = [
+        Path(env) if env else None,
+        get_project_root().parent / "horus-frontend",
+        get_project_root().parent / "horus-frontend-devtool",
+        get_project_root() / "frontend",  # legacy/dev
+    ]
+    for c in candidates:
+        if c and (c / "package.json").exists():
+            return c
+    return None
+
+
 def _frontend_needs_build(frontend: Path | None = None) -> bool:
-    """True si el frontend dist/browser falta o sus fuentes son más nuevas."""
-    frontend = frontend or (get_project_root() / "frontend")
-    if not (frontend / "package.json").exists():
+    """True si el frontend build falta o sus fuentes son más nuevas."""
+    frontend = frontend or _resolve_frontend_source()
+    if not frontend or not (frontend / "package.json").exists():
         return False
-    index = frontend / "dist" / "browser" / "index.html"
+    web_dist = Path.home() / ".horus" / "web" / "index.html"
+    repo_dist = frontend / "dist" / "browser" / "index.html"
+    index = web_dist if web_dist.exists() else repo_dist
     if not index.exists():
         return True
     if not shutil.which("npm"):
@@ -356,7 +373,7 @@ def _frontend_needs_build(frontend: Path | None = None) -> bool:
             if source.is_dir():
                 newest = max(
                     newest,
-                    max(p.stat().st_mtime for p in source.rglob("*") if p.is_file()),
+                    max((p.stat().st_mtime for p in source.rglob("*") if p.is_file()), default=0.0),
                 )
             else:
                 newest = max(newest, source.stat().st_mtime)
@@ -366,19 +383,19 @@ def _frontend_needs_build(frontend: Path | None = None) -> bool:
 
 
 def _build_web_frontend() -> None:
-    """Compile the Angular frontend (frontend/ dist) on demand."""
-    frontend = get_project_root() / "frontend"
+    """Compile the Angular frontend and publish to ~/.horus/web."""
+    frontend = _resolve_frontend_source()
     npm = shutil.which("npm")
     if not npm:
         die("npm no está instalado — instalá Node.js (>=24.15) para compilar el frontend")
-    if not (frontend / "package.json").exists():
-        die(f"No se encontró frontend/ en {frontend}")
+    if not frontend or not (frontend / "package.json").exists():
+        die("No se encontró fuente frontend. Clona horus-frontend-devtool junto a horus-backend-devtool o define HORUS_FRONTEND_DIR.")
+    info(f"Compilando frontend Angular ({frontend})...")
     if not (frontend / "node_modules").exists():
-        die(
-            "Faltan las dependencias del frontend (frontend/node_modules no existe).\n"
-            "  Ejecutá 'cd frontend && npm install' (o corré 'bash install.sh' para bootstrap completo) y volvé a intentar."
-        )
-    info("Compilando frontend Angular (frontend/ -> dist/browser)...")
+        info("Instalando dependencias frontend (npm install)...")
+        install = subprocess.run([npm, "install"], cwd=str(frontend), capture_output=True, text=True, encoding="utf-8", errors="replace")
+        if install.returncode != 0:
+            die(f"Falló npm install del frontend:\n{install.stdout}\n{install.stderr}")
     result = subprocess.run(
         [npm, "run", "build"],
         cwd=str(frontend),
@@ -389,7 +406,15 @@ def _build_web_frontend() -> None:
     )
     if result.returncode != 0:
         die(f"Falló el build del frontend:\n{result.stdout}\n{result.stderr}")
-    success("Frontend compilado.")
+    dist = frontend / "dist" / "browser"
+    if not (dist / "index.html").exists():
+        die(f"Build terminó pero no se encontró {dist / 'index.html'}")
+    target = Path.home() / ".horus" / "web"
+    if target.exists():
+        shutil.rmtree(target)
+    target.mkdir(parents=True, exist_ok=True)
+    shutil.copytree(dist, target, dirs_exist_ok=True)
+    success(f"Frontend compilado en {target}.")
 
 
 def _pip_index_args() -> list[str]:
