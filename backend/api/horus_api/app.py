@@ -38,19 +38,24 @@ def _frontend_dist() -> Path:
 
     1. `HORUS_WEB_DIST` (explícito; un directorio vacío lo desactiva a
        propósito — así lo usan los tests).
-    2. `<repo>/frontend/dist/browser` (modo desarrollo, clon editable).
-    3. `horus_api/static/` DENTRO del paquete (modo empaquetado: el comando
-       `horus` instalado con pip, sin clon — el front viaja en el paquete).
+    2. `~/.horus/web` (build instalado por install.sh / horus update web;
+       desacoplado del paquete backend).
+    3. `<repo>/frontend/dist/browser` (modo desarrollo, checkout con front).
+    4. `horus_api/static/` DENTRO del paquete (fallback empaquetado).
     """
     if os.environ.get("HORUS_WEB_DIST"):
         return Path(os.environ["HORUS_WEB_DIST"])
+    user_dist = Path.home() / ".horus" / "web"
+    if (user_dist / "index.html").is_file():
+        return user_dist
     repo_dist = project_root() / "frontend" / "dist" / "browser"
     if (repo_dist / "index.html").is_file():
         return repo_dist
     package_static = Path(__file__).resolve().parent / "static"
     if (package_static / "index.html").is_file():
         return package_static
-    return repo_dist
+    # Prefer user dist location as default target (so missing-build message is clear)
+    return user_dist if user_dist.parent.exists() else repo_dist
 
 
 FRONTEND_DIST = _frontend_dist()

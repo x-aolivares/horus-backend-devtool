@@ -58,11 +58,13 @@ TOOLS_DIR="$HORUS_HOME/tools"
 mkdir -p "$TOOLS_DIR"
 
 # --- Localizar o clonar el repo ----------------------------------------------
-REPO_URL_DEFAULT="https://github.com/x-aolivares/horus-devtool.git"
+REPO_URL_DEFAULT="https://github.com/x-aolivares/horus-backend-devtool.git"
 REPO_URL="${HORUS_REPO_URL:-$REPO_URL_DEFAULT}"
+FRONTEND_REPO_URL_DEFAULT="https://github.com/x-aolivares/horus-frontend-devtool.git"
+FRONTEND_REPO_URL="${HORUS_FRONTEND_REPO_URL:-$FRONTEND_REPO_URL_DEFAULT}"
 # Modo empaquetado (one-liner fuera de un clon): pip desde GitHub, sin clonar.
 PACKAGED_MODE=0
-HORUS_GIT_URL="${HORUS_GIT_URL:-git+https://github.com/x-aolivares/horus-devtool.git@master}"
+HORUS_GIT_URL="${HORUS_GIT_URL:-git+https://github.com/x-aolivares/horus-backend-devtool.git@master}"
 
 resolve_repo() {
   RUNNING_FROM_REPO=0
@@ -939,8 +941,8 @@ resolve_frontend_dir() {
   # Fuente de verdad: repo horus-frontend-devtool (separado). No hay carpeta frontend/ en backend.
   local candidates=(
     "${HORUS_FRONTEND_DIR:-}"
-    "$REPO_DIR/../horus-frontend"
-    "$REPO_DIR/../horus-frontend-devtool"
+    "${REPO_DIR:+$REPO_DIR/../horus-frontend}"
+    "${REPO_DIR:+$REPO_DIR/../horus-frontend-devtool}"
   )
   local c
   for c in "${candidates[@]}"; do
@@ -953,9 +955,10 @@ resolve_frontend_dir() {
 }
 
 build_frontend_static() {
-  # Construye el frontend y lo copia al static servido por horus_api.
+  # Construye el frontend y lo copia al destino web de Horus (~/.horus/web).
+  # horus web sirve este directorio (desacoplado del paquete backend).
   local frontend="$1"
-  local static_dir="$REPO_DIR/backend/api/horus_api/static"
+  local web_dir="$HORUS_HOME/web"
   if ! command -v npm >/dev/null 2>&1; then
     warn "[frontend] npm no disponible; no se puede construir frontend."
     return 1
@@ -966,19 +969,44 @@ build_frontend_static() {
   (cd "$frontend" && npm run build)
   local dist="$frontend/dist/browser"
   [ -d "$dist" ] || { warn "[frontend] No se encontró dist/browser tras build."; return 1; }
-  mkdir -p "$static_dir"
-  rm -rf "$static_dir"/*
-  cp -r "$dist"/* "$static_dir"/
-  success "[frontend] Build copiado a backend/api/horus_api/static."
+  mkdir -p "$web_dir"
+  rm -rf "$web_dir"/*
+  cp -r "$dist"/* "$web_dir"/
+  success "[frontend] Build web instalado en $web_dir"
 }
 
 install_frontend_deps() {
-  if [ "$PACKAGED_MODE" = "1" ]; then
-    info "[frontend] Modo empaquetado: la web viaja dentro del paquete (horus_api/static) — nada que compilar."
-    return 0
-  fi
   local frontend
   frontend="$(resolve_frontend_dir || true)"
+
+  # Modo empaquetado (curl|bash, sin checkout): clonar frontend y construir.
+  if [ -z "$frontend" ] && [ "$PACKAGED_MODE" = "1" ]; then
+    if command -v git >/dev/null 2>&1; then
+      local tmp
+      tmp="$(mktemp -d 2>/dev/null || mktemp -d -t horus-frontend)"
+      info "[frontend] Descargando frontend desde $FRONTEND_REPO_URL ..."
+      if git clone --depth 1 "$FRONTEND_REPO_URL" "$tmp/horus-frontend" >/dev/null 2>&1; then
+        frontend="$tmp/horus-frontend"
+      else
+        warn "[frontend] No se pudo clonar frontend repo. Se usará static empaquetado si existe."
+        rm -rf "$tmp" 2>/dev/null || true
+        return 0
+      fi
+      # build y limpiar
+      if build_frontend_static "$frontend"; then
+        rm -rf "$tmp" 2>/dev/null || true
+        return 0
+      else
+        warn "[frontend] No se pudo construir frontend (se mantiene static existente)."
+        rm -rf "$tmp" 2>/dev/null || true
+        return 0
+      fi
+    else
+      warn "[frontend] git no disponible; no se puede descargar frontend. Se usará static empaquetado si existe."
+      return 0
+    fi
+  fi
+
   if [ -z "$frontend" ]; then
     warn "[frontend] No se encontró repo frontend (horus-frontend-devtool). Omite build web; se usará static existente si está."
     return 0
