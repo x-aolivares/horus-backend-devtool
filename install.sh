@@ -897,6 +897,21 @@ install_backend_deps() {
     unset PIP_EXTRA_INDEX_URL PIP_NO_INDEX 2>/dev/null || true
     local pip_index_args=()
     [ -n "$_pip_index" ] && pip_index_args+=(--index-url "$_pip_index")
+    # Asegurar pip (algunos entornos de Odin/Python vienen sin pip)
+    if ! "$PYTHON_CMD" -m pip --version >/dev/null 2>&1; then
+      info "[backend] pip no disponible en $PYTHON_CMD; ejecutando ensurepip..."
+      "$PYTHON_CMD" -m ensurepip --upgrade >/dev/null 2>&1 || true
+    fi
+    if ! "$PYTHON_CMD" -m pip --version >/dev/null 2>&1; then
+      warn "[backend] pip no disponible. Intentando instalar pip con get-pip.py..."
+      local getpip
+      getpip="$(mktemp 2>/dev/null || mktemp -t getpip).py"
+      if curl -fsSL "https://bootstrap.pypa.io/get-pip.py" -o "$getpip" 2>/dev/null; then
+        "$PYTHON_CMD" "$getpip" "${pip_index_args[@]}" >/dev/null 2>&1 || true
+      fi
+      rm -f "$getpip" 2>/dev/null || true
+    fi
+    "$PYTHON_CMD" -m pip --version >/dev/null 2>&1 || { warn "[backend] pip no disponible en $PYTHON_CMD"; return 1; }
     "$PYTHON_CMD" -m pip install --upgrade pip "${pip_index_args[@]}" >/dev/null 2>&1 || warn "No se pudo actualizar pip (continuando)."
     if "$PYTHON_CMD" -m pip install "${pip_index_args[@]}" --force-reinstall --upgrade --no-cache-dir "$HORUS_GIT_URL"; then
       success "[backend] Comando horus instalado (empaquetado)."
@@ -914,6 +929,22 @@ install_backend_deps() {
 
   local pip_index_args=()
   [ -n "$_pip_index" ] && pip_index_args+=(--index-url "$_pip_index")
+
+  # Asegurar pip (algunos entornos de Odin/Python vienen sin pip)
+  if ! "$PYTHON_CMD" -m pip --version >/dev/null 2>&1; then
+    info "[backend] pip no disponible en $PYTHON_CMD; ejecutando ensurepip..."
+    "$PYTHON_CMD" -m ensurepip --upgrade >/dev/null 2>&1 || true
+  fi
+  if ! "$PYTHON_CMD" -m pip --version >/dev/null 2>&1; then
+    warn "[backend] pip no disponible. Intentando instalar pip con get-pip.py..."
+    local getpip
+    getpip="$(mktemp 2>/dev/null || mktemp -t getpip).py"
+    if curl -fsSL "https://bootstrap.pypa.io/get-pip.py" -o "$getpip" 2>/dev/null; then
+      "$PYTHON_CMD" "$getpip" "${pip_index_args[@]}" >/dev/null 2>&1 || true
+    fi
+    rm -f "$getpip" 2>/dev/null || true
+  fi
+  "$PYTHON_CMD" -m pip --version >/dev/null 2>&1 || { warn "[backend] pip no disponible en $PYTHON_CMD"; return 1; }
 
   "$PYTHON_CMD" -m pip install --upgrade pip "${pip_index_args[@]}" >/dev/null 2>&1 || warn "No se pudo actualizar pip (continuando)."
   "$PYTHON_CMD" -m pip install "${pip_index_args[@]}" "setuptools>=68" wheel >/dev/null 2>&1 || true
