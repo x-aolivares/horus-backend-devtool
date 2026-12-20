@@ -935,19 +935,56 @@ install_backend_deps() {
   return 1
 }
 
+resolve_frontend_dir() {
+  # Fuente de verdad: repo horus-frontend-devtool (separado). No hay carpeta frontend/ en backend.
+  local candidates=(
+    "${HORUS_FRONTEND_DIR:-}"
+    "$REPO_DIR/../horus-frontend"
+    "$REPO_DIR/../horus-frontend-devtool"
+  )
+  local c
+  for c in "${candidates[@]}"; do
+    [ -n "$c" ] || continue
+    if [ -f "$c/package.json" ]; then
+      echo "$c"; return 0
+    fi
+  done
+  return 1
+}
+
+build_frontend_static() {
+  # Construye el frontend y lo copia al static servido por horus_api.
+  local frontend="$1"
+  local static_dir="$REPO_DIR/backend/api/horus_api/static"
+  if ! command -v npm >/dev/null 2>&1; then
+    warn "[frontend] npm no disponible; no se puede construir frontend."
+    return 1
+  fi
+  info "[frontend] Instalando dependencias (npm ci/install) ..."
+  (cd "$frontend" && (npm ci 2>/dev/null || npm install))
+  info "[frontend] Construyendo frontend (npm run build) ..."
+  (cd "$frontend" && npm run build)
+  local dist="$frontend/dist/browser"
+  [ -d "$dist" ] || { warn "[frontend] No se encontró dist/browser tras build."; return 1; }
+  mkdir -p "$static_dir"
+  rm -rf "$static_dir"/*
+  cp -r "$dist"/* "$static_dir"/
+  success "[frontend] Build copiado a backend/api/horus_api/static."
+}
+
 install_frontend_deps() {
   if [ "$PACKAGED_MODE" = "1" ]; then
     info "[frontend] Modo empaquetado: la web viaja dentro del paquete (horus_api/static) — nada que compilar."
     return 0
   fi
-  local frontend="$REPO_DIR/frontend"
-  if [ ! -f "$frontend/package.json" ]; then
-    warn "[frontend] No se encontró frontend/package.json — se omite."
+  local frontend
+  frontend="$(resolve_frontend_dir || true)"
+  if [ -z "$frontend" ]; then
+    warn "[frontend] No se encontró repo frontend (horus-frontend-devtool). Omite build web; se usará static existente si está."
     return 0
   fi
-  info "[frontend] Instalando dependencias (npm install) ..."
-  (cd "$frontend" && npm install)
-  success "[frontend] Dependencias instaladas."
+  info "[frontend] Usando frontend: $frontend"
+  build_frontend_static "$frontend" || warn "[frontend] No se pudo construir frontend (se mantiene static existente)."
 }
 
 ensure_horus_on_path() {
