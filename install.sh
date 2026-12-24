@@ -888,10 +888,88 @@ EOF
   fi
 }
 
+# --- Instalación binaria (self-contained) -----------------------------------
+HORUS_RELEASE_REPO="${HORUS_RELEASE_REPO:-x-aolivares/horus-backend-devtool}"
+
+install_horus_binary() {
+  info "[backend] Intentando instalar Horus binario (self-contained)..."
+  local os arch asset url tmp bin_dir
+  case "$PLATFORM" in
+    windows) os="windows" ;;
+    mac) os="macos" ;;
+    linux) os="linux" ;;
+    *) os="linux" ;;
+  esac
+  case "$ARCH_NORM" in
+    x64) arch="x64" ;;
+    arm64) arch="arm64" ;;
+    *) arch="x64" ;;
+  esac
+  asset="horus-${os}-${arch}"
+  [ "$PLATFORM" = "windows" ] && asset="${asset}.exe"
+
+  url="https://github.com/${HORUS_RELEASE_REPO}/releases/latest/download/${asset}"
+  tmp="$(mktemp 2>/dev/null || mktemp -t horus-bin)"
+  info "[backend] Descargando $url"
+  if ! curl -fsSL --ssl-no-revoke "$url" -o "$tmp"; then
+    warn "[backend] No se encontró binario precompilado ($asset). Se usará fallback pip."
+    rm -f "$tmp" 2>/dev/null || true
+    return 1
+  fi
+
+  bin_dir="$HORUS_HOME/bin"
+  mkdir -p "$bin_dir"
+  if [ "$PLATFORM" = "windows" ]; then
+    mv "$tmp" "$bin_dir/horus.exe"
+  else
+    mv "$tmp" "$bin_dir/horus"
+    chmod +x "$bin_dir/horus"
+  fi
+  prepend_path "$bin_dir"
+  persist_path "$(win_to_posix "$bin_dir")" "Horus"
+  success "[backend] Horus binario instalado en $bin_dir"
+  return 0
+}
+
+install_web_dist_release() {
+  local url tmp web_dir
+  url="https://github.com/${HORUS_RELEASE_REPO}/releases/latest/download/horus-web-dist.zip"
+  web_dir="$HORUS_HOME/web"
+  tmp="$(mktemp 2>/dev/null || mktemp -t horus-web).zip"
+  info "[frontend] Descargando web dist desde release..."
+  if ! curl -fsSL --ssl-no-revoke "$url" -o "$tmp"; then
+    warn "[frontend] No se encontró horus-web-dist.zip en release."
+    rm -f "$tmp" 2>/dev/null || true
+    return 1
+  fi
+  mkdir -p "$web_dir"
+  rm -rf "$web_dir"/*
+  if command -v unzip >/dev/null 2>&1; then
+    unzip -qo "$tmp" -d "$web_dir/_tmp"
+  else
+    "$PYTHON_CMD" -m zipfile -e "$tmp" "$web_dir/_tmp" 2>/dev/null || { warn "[frontend] No se pudo extraer web dist"; rm -f "$tmp"; return 1; }
+  fi
+  # zip contains browser/...
+  if [ -d "$web_dir/_tmp/browser" ]; then
+    cp -r "$web_dir/_tmp/browser"/* "$web_dir"/
+  else
+    cp -r "$web_dir/_tmp"/* "$web_dir"/
+  fi
+  rm -rf "$web_dir/_tmp" "$tmp"
+  success "[frontend] Web dist instalado en $web_dir"
+}
+
 # --- Dependencias del proyecto -----------------------------------------------
 install_backend_deps() {
   if [ "$PACKAGED_MODE" = "1" ]; then
-    info "[backend] Instalando el comando horus (empaquetado, sin clon) con $PYTHON_CMD ..."
+    # Camino preferido: binario self-contained (no depende de Python del usuario)
+    if install_horus_binary; then
+      install_web_dist_release || warn "[frontend] Web dist no descargada (se puede instalar luego)."
+      export HORUS_BIN_ONLY=1
+      return 0
+    fi
+
+    info "[backend] Fallback: instalando el comando horus (empaquetado pip) con $PYTHON_CMD ..."
     local _pip_index="${ODIN_PIP_INDEX_URL-${PIP_INDEX_URL-https://pypi.org/simple}}"
     export PIP_INDEX_URL="$_pip_index"
     unset PIP_EXTRA_INDEX_URL PIP_NO_INDEX 2>/dev/null || true
@@ -1007,6 +1085,10 @@ build_frontend_static() {
 }
 
 install_frontend_deps() {
+  if [ "${HORUS_BIN_ONLY:-0}" = "1" ]; then
+    info "[frontend] Binario self-contained instalado; web dist ya gestionada."
+    return 0
+  fi
   local frontend
   frontend="$(resolve_frontend_dir || true)"
 
